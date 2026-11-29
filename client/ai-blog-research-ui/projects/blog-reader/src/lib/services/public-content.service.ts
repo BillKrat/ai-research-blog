@@ -1,7 +1,7 @@
 // Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, finalize, shareReplay } from 'rxjs';
 import { API_BASE_URL } from '@adventures/core';
 
 export interface PublicPostSummary {
@@ -63,6 +63,7 @@ export class PublicContentService {
   private readonly apiUrl = inject(API_BASE_URL);
   private readonly http = inject(HttpClient);
   private readonly base = `${this.apiUrl}/api/public`;
+  private homeOnItsWay: Observable<PublicPage | null> | null = null;
 
   posts(page = 1, pageSize = 10, category?: string | null, tag?: string | null): Observable<PublicPostList> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
@@ -84,9 +85,16 @@ export class PublicContentService {
     return this.http.get<PublicPage>(`${this.base}/pages/${encodeURIComponent(slug)}`);
   }
 
-  /** The front page, or null when none is pinned (the server answers 204 No Content, which is normal and logs nothing in the browser). */
+  /**
+   * The front page, or null when none is pinned (the server answers 204 No Content, which is normal and logs nothing in the browser). The menu
+   * and the page view want it at the same moment, so callers share a call that is still on its way.
+   */
   home(): Observable<PublicPage | null> {
-    return this.http.get<PublicPage | null>(`${this.base}/home`);
+    this.homeOnItsWay ??= this.http.get<PublicPage | null>(`${this.base}/home`).pipe(
+      finalize(() => (this.homeOnItsWay = null)),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    return this.homeOnItsWay;
   }
 
   /** Search of the published posts and pages (anonymous; the server limits the query and the rate). */

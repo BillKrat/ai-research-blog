@@ -16,7 +16,29 @@ describe('correlationInterceptor', () => {
     controller = TestBed.inject(HttpTestingController);
   });
 
+  /** A signed-in tab: the token is read from the browser's session storage when the sign-in service is first used. */
+  function signIn(): void {
+    sessionStorage.setItem('auth.accessToken', 'token');
+  }
+
+  afterEach(() => sessionStorage.clear());
+
+  it('adds nothing to a visitor read, so the browser sends it without first asking permission', () => {
+    http.get('/api/public/menu').subscribe();
+    http.head('/api/public/menu').subscribe();
+
+    const sent = controller.match('/api/public/menu').map((request) => request.request.headers.has(correlationHeader));
+    expect(sent).toEqual([false, false]);
+  });
+
+  it('gives a write its id even when nobody is signed in', () => {
+    http.post('/api/public/contact', {}).subscribe();
+
+    expect(controller.expectOne('/api/public/contact').request.headers.get(correlationHeader)).toMatch(/^[0-9a-f]{32}$/);
+  });
+
   it('gives each request to our API its own 32-character id', () => {
+    signIn();
     http.get('/api/health').subscribe();
     http.get('/api/health').subscribe();
 
@@ -27,6 +49,7 @@ describe('correlationInterceptor', () => {
   });
 
   it('still gives an id on a plain-http page, where the browser has no crypto.randomUUID (a temporary host address)', () => {
+    signIn();
     const original = crypto.randomUUID;
     Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
     try {

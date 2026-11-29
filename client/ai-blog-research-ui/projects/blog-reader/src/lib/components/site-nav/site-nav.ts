@@ -3,7 +3,7 @@ import { DraftBadge } from '../draft-badge/draft-badge';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, skip } from 'rxjs';
 import { PublicContentService, PublicMenuItem } from '../../services/public-content.service';
 
 /**
@@ -32,10 +32,13 @@ export class SiteNav implements OnInit {
   protected readonly hasContact = signal(false);
 
   ngOnInit(): void {
+    // while the first address is still opening, its end brings nothing the load below does not already fetch
+    const openingFirstAddress = !this.router.navigated;
     this.load();
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
+        skip(openingFirstAddress ? 1 : 0),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.load());

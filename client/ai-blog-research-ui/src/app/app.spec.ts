@@ -1,5 +1,7 @@
 // Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
+import { provideLocationMocks } from '@angular/common/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -31,6 +33,20 @@ describe('App layout width', () => {
     await router.navigateByUrl('/login');
     fixture.detectChanges();
     expect(page().classList.contains('page--wide')).toBe(false);
+  });
+});
+
+describe('App opened on an admin address', () => {
+  it('uses the whole window from the first draw, before the router has opened the screen', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }]), provideLocationMocks()],
+    }).compileComponents();
+    TestBed.inject(Location).go('/admin/roles');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.page')?.classList.contains('page--wide')).toBe(true);
   });
 });
 
@@ -74,11 +90,23 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('shows no name until the site has said its own, then shows it in the header and the tab', async () => {
+    document.title = '';
     const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('AI Research Blog');
+    expect(compiled.querySelector('h1')).toBeNull();
+    expect(document.title).toBe('');
+
+    TestBed.inject(HttpTestingController)
+      .match((r) => r.url.endsWith('/api/public/site'))[0]
+      .flush({ title: 'Welcome!', tagline: 'A tagline', postsPerPage: 10 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(compiled.querySelector('h1')?.textContent).toContain('Welcome!');
+    expect(document.title).toBe('Welcome!');
   });
 
   it('shows a LIVE DATA banner only when the API says it is a local run on the live store', () => {

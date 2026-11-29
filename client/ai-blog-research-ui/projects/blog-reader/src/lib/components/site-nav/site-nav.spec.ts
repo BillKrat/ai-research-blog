@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { SiteNav } from './site-nav';
 
 describe('SiteNav contact link', () => {
@@ -40,5 +40,29 @@ describe('SiteNav contact link', () => {
     fixture.detectChanges();
 
     expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map((a) => a.textContent?.trim())).toEqual(['Posts']);
+  });
+});
+
+describe('SiteNav reads', () => {
+  const names = ['menu', 'home', 'contact'];
+
+  it('asks once while the app opens its first address, and again after the next move', async () => {
+    TestBed.configureTestingModule({ imports: [SiteNav], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }])] });
+    const fixture = TestBed.createComponent(SiteNav);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/first');
+
+    for (const name of names) {
+      http.expectOne((r) => r.url.endsWith('/api/public/' + name)).flush(name === 'menu' ? [] : null);
+    }
+
+    await router.navigateByUrl('/second');
+
+    for (const name of names) {
+      http.expectOne((r) => r.url.endsWith('/api/public/' + name)).flush(name === 'menu' ? [] : null);
+    }
   });
 });

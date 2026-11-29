@@ -30,3 +30,5 @@ export * from './lib/interceptors/server-error.interceptor';
 export * from './lib/services/email-verification.service';
 export * from './lib/services/password-reset.service';
 export * from './lib/services/recovery.service';
+export * from './lib/services/startup.service';
+export * from './lib/interceptors/startup.interceptor';

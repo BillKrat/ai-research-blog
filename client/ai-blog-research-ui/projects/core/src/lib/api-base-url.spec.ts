@@ -46,8 +46,8 @@ describe('API_BASE_URL', () => {
   it('sends the correlation id to the configured API and to no other site', () => {
     const controller = configure(base);
     const http = TestBed.inject(HttpClient);
-    http.get(`${base}/api/health`).subscribe();
-    http.get('https://example.com/x').subscribe();
+    http.post(`${base}/api/health`, {}).subscribe();
+    http.post('https://example.com/x', {}).subscribe();
 
     expect(controller.expectOne(`${base}/api/health`).request.headers.has(correlationHeader)).toBe(true);
     expect(controller.expectOne('https://example.com/x').request.headers.has(correlationHeader)).toBe(false);

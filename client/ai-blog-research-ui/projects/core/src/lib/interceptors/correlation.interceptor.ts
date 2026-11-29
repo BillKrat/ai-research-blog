@@ -2,6 +2,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { API_BASE_URL } from '../api-base-url';
+import { AuthService } from '../services/auth.service';
 
 export const correlationHeader = 'X-Correlation-Id';
 
@@ -16,15 +17,22 @@ export function newCorrelationId(): string {
 }
 
 /**
- * Gives every request to our API its own correlation id. The server puts that id on every log line and exception
- * record the request produces and echoes it back, so anything a user sees go wrong can be traced to its logs from the
- * id alone. Requests that already carry one are left alone; other sites are never sent it.
+ * Gives a request to our API its own correlation id. The server puts that id on every log line and exception record the
+ * request produces and echoes it back, so anything a user sees go wrong can be traced to its logs from the id alone. A
+ * visitor's read carries none: a header of our own would make the browser ask the API's permission before every such
+ * call, and the server mints and echoes an id for it anyway. Requests that already carry one are left alone; other sites
+ * are never sent it.
  */
 export const correlationInterceptor: HttpInterceptorFn = (req, next) => {
   // the base is '' in development (same origin, proxied), where our requests are the relative ones.
   const apiUrl = inject(API_BASE_URL);
   const isOurApi = apiUrl ? req.url.startsWith(apiUrl) : req.url.startsWith('/');
   if (!isOurApi || req.headers.has(correlationHeader)) {
+    return next(req);
+  }
+
+  const read = req.method === 'GET' || req.method === 'HEAD';
+  if (read && !inject(AuthService).accessToken()) {
     return next(req);
   }
 

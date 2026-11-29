@@ -119,6 +119,45 @@ describe('the web.config shipped with the client', () => {
     expect(config().querySelector('staticContent > clientCache')?.getAttribute('cacheControlMode')).toBe('DisableCache');
   });
 
+  /** The Cache-Control the outbound rule writes over the default for an answer, or null when it leaves the default. */
+  function cacheOverride(url: string, status = 200): string | null {
+    const rules = config();
+    for (const rule of Array.from(rules.querySelectorAll('outboundRules > rule'))) {
+      expect(rule.querySelector('match')?.getAttribute('serverVariable')).toBe('RESPONSE_Cache-Control');
+      const found = rules.querySelector(`outboundRules preCondition[name="${rule.getAttribute('preCondition')}"] > add`)!;
+      expect(found.getAttribute('input')).toBe('{RESPONSE_STATUS}');
+      const holds =
+        new RegExp(found.getAttribute('pattern')!).test(String(status)) &&
+        Array.from(rule.querySelectorAll('conditions > add')).every((condition) => {
+          expect(condition.getAttribute('input')).toBe('{REQUEST_URI}');
+          return new RegExp(condition.getAttribute('pattern')!, 'i').test(url);
+        });
+      if (holds) {
+        return rule.querySelector('action')!.getAttribute('value');
+      }
+    }
+    return null;
+  }
+
+  it.each(['/main-STM5INF3.js', '/chunk-C9yOwMO6.js', '/chunk-3rs_FL-C.js', '/styles-WQAGZZLO.css', '/polyfills-ABCD1234.js'])(
+    'lets a browser keep %s for a year without asking again: a new build gives it a new name',
+    (url) => {
+      expect(cacheOverride(url)).toBe('public, max-age=31536000, immutable');
+      expect(cacheOverride(url, 304)).toBe('public, max-age=31536000, immutable');
+    },
+  );
+
+  it.each(['/', '/index.html', '/post/a-post', '/gears.gif', '/favicon.ico', '/about.md', '/tinymce/tinymce.min.js', '/tinymce/themes/silver/theme.min.js', '/media/main-STM5INF3.js'])(
+    'keeps %s revalidated, because its name stays the same when it changes',
+    (url) => {
+      expect(cacheOverride(url)).toBeNull();
+    },
+  );
+
+  it('never lets a missing built file be remembered as missing', () => {
+    expect(cacheOverride('/chunk-C9yOwMO6.js', 404)).toBeNull();
+  });
+
   it('names the type of the About page file, replacing any inherited mapping', () => {
     const staticContent = config().querySelector('staticContent')!;
     expect(staticContent.querySelector('remove[fileExtension=".md"]')).not.toBeNull();
@@ -140,6 +179,7 @@ describe('the web.config shipped with the client', () => {
     const root = config().documentElement;
     expect(Array.from(root.children).map((child) => child.tagName)).toEqual(['system.webServer']);
     expect(Array.from(root.children[0].children).map((child) => child.tagName).sort()).toEqual(['httpProtocol', 'rewrite', 'staticContent']);
+    expect(Array.from(root.querySelector('rewrite')!.children).map((child) => child.tagName).sort()).toEqual(['outboundRules', 'rules']);
   });
 
   it('is left out of the single-site build, where the API serves the client and has its own web.config', () => {

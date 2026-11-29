@@ -256,12 +256,13 @@ describe('Public site', () => {
   it('SiteNav reads the menu again after every navigation, so a page published a moment ago appears without a browser refresh', async () => {
     const http = configure(routeStub({}));
     const router = TestBed.inject(Router);
+    await router.navigateByUrl('/', { skipLocationChange: true });
     const fixture = TestBed.createComponent(SiteNav);
     fixture.detectChanges();
     http.expectOne((r) => r.url.endsWith('/api/public/menu')).flush([]);
     http.expectOne((r) => r.url.endsWith('/api/public/home')).flush('none', { status: 404, statusText: 'Not Found' });
 
-    await router.navigateByUrl('/', { skipLocationChange: true }).catch(() => undefined);
+    await router.navigateByUrl('/?again=1', { skipLocationChange: true });
     const again = http.match((r) => r.url.endsWith('/api/public/menu'));
     expect(again.length).toBeGreaterThan(0);
     again[0].flush([{ title: 'New page', slug: 'new-page', children: [] }]);

@@ -21,11 +21,35 @@ export interface SiteSettings {
   theme?: string;
 }
 
-const DEFAULTS: SiteSettings = { title: 'AI Research Blog', tagline: '', postsPerPage: 10 };
+const DEFAULT_TITLE = 'AI Research Blog';
+const BRAND_KEY = 'adv.siteBrand';
+
+/** The name and tagline this browser last saw for this address, so a returning visitor never sees another name first. Storage may be refused. */
+function rememberedBrand(): { title: string; tagline: string } {
+  try {
+    const kept = JSON.parse(localStorage.getItem(BRAND_KEY) ?? 'null') as { title?: unknown; tagline?: unknown } | null;
+    if (typeof kept?.title === 'string' && typeof kept.tagline === 'string') {
+      return { title: kept.title, tagline: kept.tagline };
+    }
+  } catch {
+    // nothing remembered
+  }
+
+  return { title: '', tagline: '' };
+}
+
+function rememberBrand(settings: SiteSettings): void {
+  try {
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ title: settings.title, tagline: settings.tagline }));
+  } catch {
+    // not remembered; the next visit starts blank
+  }
+}
 
 /**
- * The site title, tagline and page size from the anonymous <c>/api/public/site</c>. Read once and shared; a failure falls back to the
- * defaults so the site never waits on it. <see cref="refresh"/> reads it again (after an administrator changed a setting).
+ * The site title, tagline and page size from the anonymous <c>/api/public/site</c>. Read once and shared. Until it is read the page shows
+ * the name this browser last saw, or none: never a stand-in that the real one then replaces. A failure with nothing remembered falls back
+ * to a default name so the site never waits on it. <see cref="refresh"/> reads it again (after an administrator changed a setting).
  */
 @Injectable({ providedIn: 'root' })
 export class SiteService {
@@ -33,13 +57,22 @@ export class SiteService {
   private readonly http = inject(HttpClient);
   private request: Observable<SiteSettings> | null = null;
 
-  readonly settings = signal<SiteSettings>(DEFAULTS);
+  readonly settings = signal<SiteSettings>({ ...rememberedBrand(), postsPerPage: 10 });
 
   /** The settings, loaded on first use and then served from memory. */
   get(): Observable<SiteSettings> {
     this.request ??= this.http.get<SiteSettings>(`${this.apiUrl}/api/public/site`).pipe(
-      tap((loaded) => this.settings.set(loaded)),
-      catchError(() => of(this.settings())),
+      tap((loaded) => {
+        this.settings.set(loaded);
+        rememberBrand(loaded);
+      }),
+      catchError(() => {
+        if (!this.settings().title) {
+          this.settings.update((current) => ({ ...current, title: DEFAULT_TITLE }));
+        }
+
+        return of(this.settings());
+      }),
       shareReplay(1),
     );
     return this.request;

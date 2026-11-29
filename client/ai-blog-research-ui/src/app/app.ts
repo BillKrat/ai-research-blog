@@ -1,6 +1,7 @@
 ﻿// Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { Location } from '@angular/common';
 import { NavigationEnd, RoutesRecognized, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -58,6 +59,7 @@ export class App implements OnInit {
   /** The RSS feed lives on the API (the site is static files); its links point at this site, decided server-side from the tenant. */
   protected readonly feedUrl = `${inject(API_BASE_URL)}/api/public/feed`;
   private readonly documentTitle = inject(Title);
+  private readonly location = inject(Location);
 
   /** The site title, from the settings an administrator edits (the default until they are read). */
   protected readonly title = computed(() => this.site.settings().title);
@@ -78,7 +80,12 @@ export class App implements OnInit {
   protected readonly showAdminLink = this.adminMenu.hasMenu;
 
   constructor(private readonly healthService: HealthService) {
-    effect(() => this.documentTitle.setTitle(this.title()));
+    effect(() => {
+      const title = this.title();
+      if (title) {
+        this.documentTitle.setTitle(title);
+      }
+    });
     // Watch the exception count while signed in; the first refusal (not an administrator) ends the polling.
     effect(() => {
       if (this.isAuthenticated()) {
@@ -124,7 +131,8 @@ export class App implements OnInit {
     });
     this.language.load().subscribe();
     // leaving the settings screen: read them again, so a title just saved shows without a browser refresh
-    let lastUrl = this.router.url;
+    // the address being opened: the router does not know it yet while its first screen is still loading
+    let lastUrl = this.router.navigated ? this.router.url : this.location.path() || '/';
     this.wide.set(lastUrl.startsWith('/admin'));
     // The layout (full width with no widget zones in the admin area, the reading column with zones on the public site) changes as soon as the
     // route is recognised, before the new screen opens, so a screen never shows for a moment in the previous area's layout and then jumps.

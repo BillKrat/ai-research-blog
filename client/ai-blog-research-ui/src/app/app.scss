@@ -96,6 +96,8 @@
 .page__brand {
   display: flex;
   flex-direction: column;
+  // holds the header's height while a first visit is still waiting for the site's name
+  min-height: 3rem;
 }
 
 .page__tagline {

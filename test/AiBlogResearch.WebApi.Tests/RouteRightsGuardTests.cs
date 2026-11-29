@@ -30,6 +30,7 @@ public sealed class RouteRightsGuardTests
         [nameof(ClientErrorsController)] = "anonymous browser error reports, capped",
         [nameof(HealthController)] = "health check",
         [nameof(RuntimeController)] = "one anonymous fact for the page: whether this is a local run on the live store; no dependencies",
+        [nameof(StartupController)] = "anonymous: the answers of the public start-up routes in one, each read by the same rule as its own route (drafts and gated widgets only for a caller who holds the right)",
         [nameof(PublicController)] = "the public read side",
         [nameof(SiteController)] = "public site settings",
         [nameof(FeedController)] = "the public RSS feed: published posts only, no drafts, no author, no ids",
