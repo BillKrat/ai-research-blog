@@ -203,6 +203,58 @@ public sealed class StartupHostTests
         Assert.Equal(HttpStatusCode.NotFound, nobody.StatusCode);
     }
 
+    /// <summary>The host with one more part that says how many times the parts have been read.</summary>
+    private static WebApplicationFactory<Program> CountingHost()
+    {
+        var reads = 0;
+        return Host().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddStartupSection("/api/test/reads", (_, _) => Task.FromResult<object?>(Interlocked.Increment(ref reads)))));
+    }
+
+    private static async Task<int> ReadsAsync(HttpClient client) => (int)(await AnswersAsync(client))["/api/test/reads"]!;
+
+    [Fact]
+    public async Task AVisitorsStartUpAnswerIsRememberedPerTenant_UntilSomethingIsWrittenThroughTheApi()
+    {
+        using var factory = CountingHost();
+        var acme = As(factory, "api.acme.test");
+        var other = As(factory, "api.other.test");
+
+        Assert.Equal(1, await ReadsAsync(acme));
+        Assert.Equal(1, await ReadsAsync(acme));
+        Assert.Equal(2, await ReadsAsync(other));
+        Assert.Equal(1, await ReadsAsync(acme));
+        await acme.PostAsJsonAsync("/api/client-errors", new { message = "x" });
+
+        Assert.Equal(3, await ReadsAsync(acme));
+    }
+
+    [Fact]
+    public async Task TwoNamesOfOneTenantEachGetTheirOwnAnswer_BecauseTheSetupPartNamesTheHost()
+    {
+        using var factory = Host();
+
+        var api = await AnswersAsync(As(factory, "api.acme.test"));
+        var www = await AnswersAsync(As(factory, "www.acme.test"));
+
+        Assert.Equal("api.acme.test", (string?)api["/api/setup/status"]!["host"]);
+        Assert.Equal("www.acme.test", (string?)www["/api/setup/status"]!["host"]);
+    }
+
+    [Fact]
+    public async Task ASignedInCallersStartUpAnswerIsReadEveryTime_AndNeverHandedToAVisitor()
+    {
+        using var factory = CountingHost();
+        var administrator = As(factory, "api.acme.test", signedIn: true);
+        Assert.Equal(1, await ReadsAsync(administrator));
+        Assert.Equal(2, await ReadsAsync(administrator));
+
+        await SeedFrontPageAsync(factory, "acme-id", "Hidden page", published: false, front: false);
+
+        Assert.Contains("Hidden page", (await AnswersAsync(administrator)).ToJsonString());
+        Assert.DoesNotContain("Hidden page", (await AnswersAsync(As(factory, "api.acme.test"))).ToJsonString());
+    }
+
     [Fact]
     public async Task PublicReadsAreRemembered_AndAWriteThroughTheApiShowsAtOnce()
     {

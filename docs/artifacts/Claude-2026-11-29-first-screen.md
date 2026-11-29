@@ -25,7 +25,7 @@ sequenceDiagram
 | Piece | Where |
 |---|---|
 | `GET /api/public/startup`: each feature registers its part beside its controller (`AddStartupSection`) | Foundation: `Adventures.WebApi/Site/Startup.cs`, `Adventures.Blog.WebApi` |
-| Public posts and pages remembered per tenant for up to 60 s, forgotten on any write through the API | `PublicContentCache`, `UsePublicContentInvalidation` |
+| Public posts and pages, and a visitor's whole start-up answer, remembered per tenant for up to 5 minutes, forgotten on any write through the API | `PublicContentCache`, `UsePublicContentInvalidation` |
 | Client asks once before the first draw (waits at most 2.5 s) and answers the first screen's reads from it for 10 s | `StartupService`, `startupInterceptor` |
 | No stand-in name: the name this browser last saw, else none | `SiteService`, empty `<title>` |
 | No custom header on a visitor's read; preflights kept two hours | correlation interceptor, `TenantCorsPolicyProvider` |
@@ -38,7 +38,11 @@ sequenceDiagram
 - **A part that cannot be read is left out** and logged; the page then asks its route, where the failure is recorded as usual.
 - **Only a visitor's view is remembered.** A view with drafts is always read from the store. The cache key is the key the store separates
   tenants by. A write refused with 401, 403 or 429 does not empty the cache.
-- **A change made by another program** (a script, a local run on the same store) shows within a minute.
+- **A change made by another program** (a script, a local run on the same store) shows within five minutes; Maintenance > Clear cache
+  shows it at once.
+- **Found on the live site after the first deploy:** the start-up call took 0.5 to 3 s, because its parts are read one after another
+  and only posts and pages were remembered. The whole visitor answer is now remembered too, and the lifetime went from 1 to 5 minutes.
+  A first visit after that time still pays the full reads.
 - **A visitor's failed read has no browser-made correlation id.** The API still mints one and returns it.
 
 ## Verified
