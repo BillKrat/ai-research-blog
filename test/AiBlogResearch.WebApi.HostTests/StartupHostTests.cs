@@ -12,6 +12,7 @@ using Adventures.WebApi;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -70,6 +71,10 @@ public sealed class StartupHostTests
             builder.UseSetting("Jwt:SigningKey", "0123456789abcdef0123456789abcdef0123456789abcdef");
             builder.UseSetting("NQuadStore:Provider", "Memory");
             builder.UseSetting("Tenancy:CacheSeconds", "0");
+            // The setup route's own controller needs a sign-in store to be built. Point it at an address nothing answers, over whatever a developer machine's
+            // user-secrets hold, so this host behaves the same on every machine (CI has none); nothing here connects to it.
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Port=1;Database=none;Username=none" }));
             builder.ConfigureTestServices(services =>
             {
                 services.AddScoped<ITenantResolver>(_ => new TwoTenants());
