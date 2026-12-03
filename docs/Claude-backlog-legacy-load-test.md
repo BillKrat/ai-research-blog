@@ -50,3 +50,7 @@ The inventory scripts still point at another tool's session folder, and the fold
 | **How stored data is upgraded** | A named seed applies once and cannot replace a value; changed defaults ship as hand-written upgrade steps. Beta needs a stated, tested upgrade path and a version a store reports |
 | **Backup and restore for a user** | The export, restore and cut-over tool lives in the private workspace; a beta user needs a documented, tested way to back up and restore their own data |
 | **A restore rehearsal before each upgrade** | Proves the point of this section: an update can be undone |
+
+## Note 2026-12-03: page authoring exists, drafts only
+
+`create_draft_page` and `update_draft_page` (MCP, scope `content.draft`) now sit beside the post tools, so legacy pages can be written by tool. Both stay drafts only. A load test on its own temporary site and database still needs a way to publish in bulk; design that for the test installation only, never as a capability of the live authoring client. The token endpoint's rate limit (10 a minute by default) also shapes a bulk run: reuse one token instead of one per item.
