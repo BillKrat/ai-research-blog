@@ -194,7 +194,8 @@ describe('EntityForm', () => {
     function documentModel(format: string | null): EntityFormModel {
       const model = pageModel();
       const fields = [...model.schema.fields, { name: 'ContentFormat', type: 'String', isRequired: false, label: 'Format', isReadOnly: true, order: 9 }];
-      const values: Record<string, string> = { ...model.entity.values, Content: '<p>Hello <strong>there</strong></p>' };
+      // the Html editor holds HTML; a Markdown post holds Markdown (HTML inside Markdown keeps the Markdown view, tested below)
+      const values: Record<string, string> = { ...model.entity.values, Content: format === 'Html' ? '<p>Hello <strong>there</strong></p>' : 'Hello **there**' };
       if (format !== null) {
         values['ContentFormat'] = format;
       }
@@ -262,10 +263,15 @@ describe('EntityForm', () => {
   });
 
   describe('editor view of a Markdown field', () => {
-    async function openPage() {
+    async function openPage(content?: string) {
       TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideMarkdown()] });
       const fixture = TestBed.createComponent(EntityForm);
-      applyModel(fixture, pageModel());
+      const model = pageModel();
+      if (content !== undefined) {
+        model.entity.values['Content'] = content;
+      }
+
+      applyModel(fixture, model);
       fixture.detectChanges();
       TestBed.inject(HttpTestingController).expectOne((r) => r.url.includes('/api/lookups')).flush([]);
       await fixture.whenStable();
@@ -302,6 +308,43 @@ describe('EntityForm', () => {
 
       expect(fixture.componentInstance.form.value['Content']).toBe('# Hello\n\nsome **bold** text');
       expect(fixture.componentInstance.form.dirty).toBe(false);
+    });
+
+    const html = '<table border="0"><tbody><tr><td><a href="/media/f.jpg">scan</a></td></tr></tbody></table>';
+
+    it('opens text the Editor cannot keep in the Markdown view, says why, and leaves it exactly as stored', async () => {
+      const { fixture, root } = await openPage(html);
+
+      expect(root.querySelector('adv-visual-editor')).toBeNull();
+      expect((root.querySelector('textarea[aria-label="Content"]') as HTMLTextAreaElement).value).toBe(html);
+      expect(root.querySelector('.entity-form__rich-note')?.textContent).toContain('Markdown view');
+      expect(fixture.componentInstance.form.dirty).toBe(false);
+    });
+
+    it('does not switch to the Editor while the text holds something it cannot keep, and does once it is gone', async () => {
+      const { fixture, root, click } = await openPage(html);
+
+      await click('Editor');
+
+      expect(root.querySelector('adv-visual-editor')).toBeNull();
+      expect(fixture.componentInstance.form.value['Content']).toBe(html);
+
+      fixture.componentInstance.form.controls['Content'].setValue('# Plain now');
+      await click('Editor');
+
+      expect(root.querySelector('adv-visual-editor')).not.toBeNull();
+      expect(root.querySelector('.entity-form__rich-note')).toBeNull();
+    });
+
+    it('refuses the Editor for HTML typed in the Markdown view', async () => {
+      const { fixture, root, click } = await openPage();
+      await click('Markdown');
+      fixture.componentInstance.form.controls['Content'].setValue(html);
+
+      await click('Editor');
+
+      expect(root.querySelector('adv-visual-editor')).toBeNull();
+      expect(root.querySelector('.entity-form__rich-note')).not.toBeNull();
     });
 
     it('stores what is edited in the Editor as Markdown and marks the form changed', async () => {

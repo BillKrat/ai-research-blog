@@ -60,6 +60,9 @@
                 <button type="button" (click)="toggleSource(field.name)" [matTooltip]="(source()[field.name] ? 'editorMode' : 'markdownMode') | label" [attr.aria-label]="(source()[field.name] ? 'editorMode' : 'markdownMode') | label"><mat-icon>{{ source()[field.name] ? 'edit_note' : 'code' }}</mat-icon> {{ (source()[field.name] ? 'editorMode' : 'markdownMode') | label }}</button>
               </span>
             </div>
+            @if (blocked()[field.name]) {
+              <p class="entity-form__rich-note" role="status">{{ 'visualCannotKeep' | label }}</p>
+            }
             @if (!source()[field.name]) {
               @defer (on immediate) {
                 <adv-visual-editor [markdown]="textOf(field)" [label]="labelOf(field)" (markdownChange)="setMarkdown(field.name, $event)" />

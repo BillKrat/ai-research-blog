@@ -2,12 +2,9 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, effect, inject, input,
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Editor } from '@tiptap/core';
-import Image from '@tiptap/extension-image';
-import { TableKit } from '@tiptap/extension-table';
-import { Markdown } from '@tiptap/markdown';
-import StarterKit from '@tiptap/starter-kit';
 import { describeApiError, MediaService } from '@adventures/core';
 import { LabelPipe } from '../../i18n/labels';
+import { visualExtensions } from './visual-markdown';
 
 /** Only these kinds of address may become a link: the web, mail, and a path on this site. Anything else (javascript:, data:, ...) is refused. */
 const SAFE_LINK = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i;
@@ -15,8 +12,8 @@ const SAFE_LINK = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i;
 /**
  * A visual (WYSIWYG) editor for Markdown fields: the person formats text on the page, and what is stored stays Markdown, so the same
  * text still reads well to an AI author, in a diff, and through the existing sanitised reader. Nothing is rewritten just because the editor was
- * opened: the Markdown changes only when the person changes something. Constructs the editor does not draw (raw HTML, footnotes) stay safe
- * in the Markdown view, which is always one click away. Pictures are uploaded through the media route, as in the Markdown view.
+ * opened: the Markdown changes only when the person changes something. The first change writes the whole text again, so the form keeps text
+ * with raw HTML or footnotes in the Markdown view (see visualEditorKeeps). Pictures are uploaded through the media route, as in the Markdown view.
  */
 @Component({
   selector: 'adv-visual-editor',
@@ -54,7 +51,7 @@ export class VisualEditor implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.editor = new Editor({
       element: this.surface().nativeElement,
-      extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: false } }), Image, TableKit, Markdown],
+      extensions: visualExtensions(),
       content: this.markdown(),
       contentType: 'markdown',
       editorProps: { attributes: { 'aria-label': this.label(), role: 'textbox', 'aria-multiline': 'true' } },

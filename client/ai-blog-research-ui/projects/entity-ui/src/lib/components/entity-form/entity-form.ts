@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Busy } from '../busy/busy';
 import { VisualEditor } from '../visual-editor/visual-editor';
+import { visualEditorKeeps } from '../visual-editor/visual-keeps';
 import { HtmlEditor } from '../html-editor/html-editor';
 import { EntityApiService, EntityFieldSchema, EntityFormModel, LookupOption, SUPPORTED_CONTRACT_VERSION } from '@adventures/core';
 import { MatIconModule } from '@angular/material/icon';
@@ -125,8 +126,32 @@ export class EntityForm implements OnChanges {
   /** Which Markdown fields the person switched to the Markdown text. A Markdown field opens in the Editor (what most people expect). */
   protected readonly source = signal<Record<string, boolean>>({});
 
+  /** Markdown fields whose text the Editor cannot keep: they stay in the Markdown view, with the reason shown. */
+  protected readonly blocked = signal<Record<string, boolean>>({});
+
   protected toggleSource(name: string): void {
+    if (this.source()[name]) {
+      const keeps = visualEditorKeeps(String(this.form.controls[name]?.value ?? ''));
+      this.blocked.update((current) => ({ ...current, [name]: !keeps }));
+      if (!keeps) {
+        return;
+      }
+    }
+
     this.source.update((current) => ({ ...current, [name]: !current[name] }));
+  }
+
+  /** The Editor writes the whole text again on the first change, so text it cannot keep opens as Markdown instead. */
+  private protectMarkdown(): void {
+    const blocked: Record<string, boolean> = {};
+    for (const field of this.model.schema.fields) {
+      if (this.kindOf(field) === 'markdown' && !visualEditorKeeps(this.textOf(field))) {
+        blocked[field.name] = true;
+      }
+    }
+
+    this.blocked.set(blocked);
+    this.source.update((current) => ({ ...current, ...blocked }));
   }
 
   /** The Visual editor changed something: the field now holds the Markdown it produced. */
@@ -177,6 +202,8 @@ export class EntityForm implements OnChanges {
       const value = this.kindOf(field) === 'checkbox' ? raw.toLowerCase() === 'true' : raw;
       this.form.addControl(field.name, new UntypedFormControl({ value, disabled: field.isReadOnly === true }));
     }
+
+    this.protectMarkdown();
   }
 
   /**

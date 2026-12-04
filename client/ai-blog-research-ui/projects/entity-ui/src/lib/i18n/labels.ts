@@ -99,6 +99,7 @@ export const LABELS = {
   sortBy: 'Sort by {0}',
   editorMode: 'Editor',
   markdownMode: 'Markdown',
+  visualCannotKeep: 'This text holds HTML or links the Editor would lose, so it stays in the Markdown view. Nothing was changed.',
   showOccurrences: 'Show the {0} occurrences of {1}',
   bold: 'Bold',
   italic: 'Italic',
