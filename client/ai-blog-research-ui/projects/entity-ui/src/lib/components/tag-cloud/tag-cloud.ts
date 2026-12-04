@@ -10,9 +10,9 @@ export interface CloudTag {
   editLink?: unknown[];
 }
 
-// DCP (user usage review): plug-in text must not draw the eye from posts and pages, so the largest tag is no bigger than an H2 heading (1.5rem)
+// DCP (user usage review): plug-in text must not draw the eye from posts and pages, so the largest tag is no bigger than an H2 heading (1.3125rem, 21px)
 const smallest = 0.85;
-const biggest = 1.5;
+const biggest = 1.3125;
 
 /** The font size in rem for a tag used <paramref name="count"/> times when the least used tag has <paramref name="min"/> uses and the most used <paramref name="max"/>. */
 export function tagSize(count: number, min: number, max: number): number {

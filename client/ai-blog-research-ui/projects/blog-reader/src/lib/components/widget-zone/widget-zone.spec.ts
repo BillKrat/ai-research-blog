@@ -37,6 +37,22 @@ describe('WidgetZone', () => {
     expect((page.querySelector('p') as HTMLElement).getAttribute('style')).toContain('color');
   });
 
+  it('never draws a tag larger than an H2 heading (1.3125rem): plug-in text must not pull the eye from posts and pages', () => {
+    const { fixture, http, page } = setup('right');
+    const tags = [1, 2, 3, 4, 5].map((n) => `<a class="tag-cloud__tag tag-cloud__size-${n}">t</a>`).join('');
+    http.expectOne((r) => r.url.endsWith('/api/public/widgets/right')).flush([widget('1', 'Tag cloud', tags)]);
+    document.body.appendChild(page);
+    fixture.detectChanges();
+
+    const sizes = Array.from(page.querySelectorAll('a.tag-cloud__tag')).map((a) => parseFloat(getComputedStyle(a).fontSize));
+    const rem = getComputedStyle(page.querySelector('a.tag-cloud__tag')!).fontSize.endsWith('rem');
+    page.remove();
+
+    expect(rem).toBe(true);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(1.3125);
+    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+  });
+
   it('draws nothing at all when the zone is empty, and marks itself so the layout can close the gap', () => {
     const { fixture, http, page } = setup('footer');
 

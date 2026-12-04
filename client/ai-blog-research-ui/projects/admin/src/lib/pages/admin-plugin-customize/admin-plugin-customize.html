@@ -11,7 +11,7 @@
       <adv-setting-fields [definitions]="definitions()" [values]="values()" [secretsSet]="secretsSet()" [clearing]="clearing()" (changed)="set($event.name, $event.value)" (cleared)="clearSecret($event)" />
 
       <div class="plugin-customize__actions">
-        <button type="submit" [disabled]="isSaving()" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label"><mat-icon>save</mat-icon> {{ 'save' | label }}</button>
+        <button type="submit" [disabled]="isSaving()" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label"><mat-icon>save</mat-icon></button>
         @if (saved()) {
           <span class="plugin-customize__saved" role="status">Saved.</span>
         }
@@ -24,7 +24,7 @@
         <p>Save first; the test uses what is saved. It sends one message to the address you type.</p>
         <input name="testTo" type="email" placeholder="you@example.org" [value]="testTo()" (input)="testTo.set($any($event.target).value)" />
         <button type="button" data-action="send-test" [disabled]="testing()" (click)="sendTest()" [matTooltip]="'sendTest' | label" [attr.aria-label]="'sendTest' | label">
-          <mat-icon>send</mat-icon> {{ 'sendTest' | label }}
+          <mat-icon>send</mat-icon>
         </button>
         @if (testResult()) {
           <p data-test-result role="status">{{ testResult() }}</p>

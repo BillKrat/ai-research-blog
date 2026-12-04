@@ -31,7 +31,7 @@
     <input name="newTenantName" placeholder="Name, for example Photos by Di" maxlength="80" [value]="newName()" (input)="newName.set($any($event.target).value)" />
     <input name="newTenantDomain" placeholder="Domain, for example photos.example.org" [value]="newDomain()" (input)="newDomain.set($any($event.target).value)" />
     <button type="submit" data-action="create-tenant" [matTooltip]="'createTenant' | label" [attr.aria-label]="'createTenant' | label">
-      <mat-icon>add_business</mat-icon> {{ 'createTenant' | label }}
+      <mat-icon>add_business</mat-icon>
     </button>
   </form>
 
@@ -58,7 +58,7 @@
           (input)="setDraft(entry.id, $any($event.target).value)"
           (keydown.enter)="add(entry)"
         />
-        <button type="button" [matTooltip]="'addHostNameTo' | label: entry.name" [attr.aria-label]="'addHostNameTo' | label: entry.name" (click)="add(entry)"><mat-icon>add</mat-icon> {{ 'add' | label }}</button>
+        <button type="button" [matTooltip]="'addHostNameTo' | label: entry.name" [attr.aria-label]="'addHostNameTo' | label: entry.name" (click)="add(entry)"><mat-icon>add</mat-icon></button>
       </div>
       <div class="tenants__mirror">
         <label>
@@ -70,7 +70,7 @@
             }
           </select>
         </label>
-        <button type="button" [attr.data-action]="'set-mirror-' + entry.id" [matTooltip]="'apply' | label" [attr.aria-label]="'apply' | label" (click)="applyMirror(entry)"><mat-icon>check</mat-icon> {{ 'apply' | label }}</button>
+        <button type="button" [attr.data-action]="'set-mirror-' + entry.id" [matTooltip]="'apply' | label" [attr.aria-label]="'apply' | label" (click)="applyMirror(entry)"><mat-icon>check</mat-icon></button>
         <small>While another site is chosen, this site's own settings and content are kept and ignored; choosing its own configuration brings them back. Set it from the other site's address.</small>
       </div>
       <div class="tenants__delete">
@@ -85,10 +85,10 @@
             [value]="confirmText()"
             (input)="confirmText.set($any($event.target).value)"
           />
-          <button type="button" class="tenants__danger" [matTooltip]="'confirmDeleteOf' | label: entry.name" [attr.aria-label]="'confirmDeleteOf' | label: entry.name" [disabled]="!matches(entry)" (click)="confirmDelete(entry)"><mat-icon>delete_forever</mat-icon> {{ 'deleteTenant' | label }}</button>
-          <button type="button" [matTooltip]="'cancelDeleteOf' | label: entry.name" [attr.aria-label]="'cancelDeleteOf' | label: entry.name" (click)="cancelDelete()"><mat-icon>close</mat-icon> {{ 'cancel' | label }}</button>
+          <button type="button" class="tenants__danger" [matTooltip]="'confirmDeleteOf' | label: entry.name" [attr.aria-label]="'confirmDeleteOf' | label: entry.name" [disabled]="!matches(entry)" (click)="confirmDelete(entry)"><mat-icon>delete_forever</mat-icon></button>
+          <button type="button" [matTooltip]="'cancelDeleteOf' | label: entry.name" [attr.aria-label]="'cancelDeleteOf' | label: entry.name" (click)="cancelDelete()"><mat-icon>close</mat-icon></button>
         } @else {
-          <button type="button" class="tenants__delete-start" [matTooltip]="'deleteNamed' | label: entry.name" [attr.aria-label]="'deleteNamed' | label: entry.name" (click)="startDelete(entry.id)"><mat-icon>delete</mat-icon> {{ 'deleteStart' | label }}</button>
+          <button type="button" class="tenants__delete-start" [matTooltip]="'deleteNamed' | label: entry.name" [attr.aria-label]="'deleteNamed' | label: entry.name" (click)="startDelete(entry.id)"><mat-icon>delete</mat-icon></button>
         }
       </div>
     </article>

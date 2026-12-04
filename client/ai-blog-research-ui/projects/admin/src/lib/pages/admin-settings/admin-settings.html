@@ -20,7 +20,7 @@
       <form class="admin-settings__form" (submit)="save($event)">
         <adv-setting-fields [definitions]="group().fields" [values]="values()" idPrefix="s" (changed)="set($event.name, $event.value)" />
         <div class="admin-settings__actions">
-          <button type="submit" [disabled]="isSaving()" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label"><mat-icon>save</mat-icon> {{ 'save' | label }}</button>
+          <button type="submit" [disabled]="isSaving()" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label"><mat-icon>save</mat-icon></button>
           @if (saved()) {
             <span class="admin-settings__saved" role="status">Saved.</span>
           }

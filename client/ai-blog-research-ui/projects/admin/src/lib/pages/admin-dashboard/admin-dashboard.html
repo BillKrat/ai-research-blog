@@ -43,7 +43,7 @@
             <p class="dashboard__saved" role="status">Draft saved: <a [routerLink]="['/admin/posts', saved.id]">{{ saved.title }}</a></p>
           }
           <button type="submit" data-action="quick-save" [disabled]="quickSaving()" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label">
-            <mat-icon>save</mat-icon> {{ 'save' | label }}
+            <mat-icon>save</mat-icon>
           </button>
         </form>
       </div>

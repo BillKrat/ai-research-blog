@@ -53,19 +53,19 @@
     </label>
     <div class="languages__actions">
       <button type="button" data-action="english" (click)="useEnglish()" [matTooltip]="'loadEnglish' | label" [attr.aria-label]="'loadEnglish' | label">
-        <mat-icon>translate</mat-icon> {{ 'loadEnglish' | label }}
+        <mat-icon>translate</mat-icon>
       </button>
       <button type="submit" data-action="save" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label">
-        <mat-icon>save</mat-icon> {{ 'save' | label }}
+        <mat-icon>save</mat-icon>
       </button>
       @if (isProposal()) {
         <button type="button" data-action="discard" (click)="discardProposal()" [matTooltip]="'discardProposal' | label" [attr.aria-label]="'discardProposal' | label">
-          <mat-icon>delete</mat-icon> {{ 'discardProposal' | label }}
+          <mat-icon>delete</mat-icon>
         </button>
       }
       @if (isStored()) {
         <button type="button" data-action="remove" (click)="remove()" [matTooltip]="'remove' | label" [attr.aria-label]="'remove' | label">
-          <mat-icon>delete</mat-icon> {{ 'remove' | label }}
+          <mat-icon>delete</mat-icon>
         </button>
       }
       @if (saved()) {

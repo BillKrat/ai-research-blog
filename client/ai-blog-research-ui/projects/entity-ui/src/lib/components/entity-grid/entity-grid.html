@@ -119,14 +119,14 @@
           [attr.aria-expanded]="gearOpen"
           (click)="gearOpen = !gearOpen"
         >
-          <mat-icon>view_column</mat-icon> {{ 'columns' | label }}
+          <mat-icon>view_column</mat-icon>
         </button>
       }
       @if (model.paging; as paging) {
         <nav class="entity-grid__pager" aria-label="Pages">
-          <button type="button" (click)="previous()" [disabled]="!model.links?.previous" [matTooltip]="'previous' | label" [attr.aria-label]="'previous' | label"><mat-icon>navigate_before</mat-icon> {{ 'previous' | label }}</button>
+          <button type="button" (click)="previous()" [disabled]="!model.links?.previous" [matTooltip]="'previous' | label" [attr.aria-label]="'previous' | label"><mat-icon>navigate_before</mat-icon></button>
           <span>Page {{ paging.page }} of {{ paging.totalPages }} ({{ paging.totalCount }} in all)</span>
-          <button type="button" (click)="next()" [disabled]="!model.links?.next" [matTooltip]="'next' | label" [attr.aria-label]="'next' | label"><mat-icon>navigate_next</mat-icon> {{ 'next' | label }}</button>
+          <button type="button" (click)="next()" [disabled]="!model.links?.next" [matTooltip]="'next' | label" [attr.aria-label]="'next' | label"><mat-icon>navigate_next</mat-icon></button>
         </nav>
       }
     </div>
