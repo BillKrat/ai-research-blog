@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { AuthService } from '@adventures/core';
 import { RenderedWidget, WidgetsService } from '../../services/widgets.service';
 
 /**
@@ -20,7 +21,8 @@ import { RenderedWidget, WidgetsService } from '../../services/widgets.service';
     '(click)': 'follow($event)',
   },
 })
-export class WidgetZone implements OnInit {
+export class WidgetZone {
+  private readonly auth = inject(AuthService);
   private readonly api = inject(WidgetsService);
   private readonly router = inject(Router);
   private readonly sanitizer = inject(DomSanitizer);
@@ -32,8 +34,18 @@ export class WidgetZone implements OnInit {
   /** False until the answer (or the failure) has arrived: the zone stays hidden until then, so nothing shows in the wrong place while the page loads. */
   protected readonly loaded = signal(false);
 
-  ngOnInit(): void {
-    this.api.zone(this.zone()).subscribe({
+  constructor() {
+    // asked again on every sign-in and sign-out: the server decides which widgets this visitor may see
+    effect((onCleanup) => {
+      this.auth.accessToken();
+      const zone = this.zone();
+      const asked = untracked(() => this.load(zone));
+      onCleanup(() => asked.unsubscribe());
+    });
+  }
+
+  private load(zone: string) {
+    return this.api.zone(zone).subscribe({
       next: (all: RenderedWidget[]) =>
         {
           this.widgets.set(all.map((w) => ({ id: w.id, title: w.title, html: this.sanitizer.bypassSecurityTrustHtml(w.html) })));

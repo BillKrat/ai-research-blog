@@ -1,6 +1,14 @@
 @for (definition of definitions(); track definition.name) {
   <div class="setting-field">
-    @switch (definition.kind) {
+    @switch (definition.choices ? 'Choice' : definition.kind) {
+      @case ('Choice') {
+        <label [attr.for]="idPrefix() + '-' + definition.name">{{ definition.label }}</label>
+        <select [id]="idPrefix() + '-' + definition.name" [name]="definition.name" (change)="emit(definition.name, $any($event.target).value)">
+          @for (choice of definition.choices; track choice) {
+            <option [value]="choice" [selected]="(values()[definition.name] || definition.default) === choice">{{ choice }}</option>
+          }
+        </select>
+      }
       @case ('Lines') {
         <label [attr.for]="idPrefix() + '-' + definition.name">{{ definition.label }}</label>
         <textarea

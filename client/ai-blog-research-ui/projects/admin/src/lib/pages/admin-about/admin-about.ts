@@ -4,6 +4,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MarkdownContent } from '@adventures/entity-ui';
 import { PageHeader } from '../../components/page-header/page-header';
 
+const REPOSITORY = 'https://github.com/BillKrat/ai-research-blog/blob/main/';
+const RAW = 'https://raw.githubusercontent.com/BillKrat/ai-research-blog/main/';
+
+/** The README's links and pictures are relative to the repository; the app serves none of those files, so they are pointed there. */
+export function onRepository(readme: string): string {
+  // every "](target)" whose target is not already an address (a scheme, a fragment or a site path); a picture needs the raw file
+  return readme.replace(/\]\((?![a-z]+:|#|\/)([^)\s]+)\)/gi, (_all, path: string) =>
+    `](${/\.(png|jpe?g|gif|webp|svg)$/i.test(path) ? RAW : REPOSITORY}${path})`);
+}
+
 /**
  * About: the repository README as the page (the build copies it to <c>about.md</c>), with links to the help articles on the project's own site. The links open in
  * a new tab: they are public pages, and the admin area stays where it was.
@@ -29,7 +39,7 @@ export class AdminAbout {
 
   constructor() {
     this.http.get('about.md', { responseType: 'text' }).subscribe({
-      next: (text) => this.readme.set(text),
+      next: (text) => this.readme.set(onRepository(text)),
       error: () => this.failed.set(true),
     });
   }

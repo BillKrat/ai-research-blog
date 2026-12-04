@@ -89,7 +89,7 @@
 
   <adv-site-nav />
 
-  <!-- the public page has four widget zones around the content (a phone shows only the header and footer zones); the admin area has none.
+  <!-- the public page has four widget zones around the content (a phone moves the right zone above the footer and hides the left one); the admin area has none.
        The router outlet stays in one place so switching between the two never rebuilds it. -->
   @if (!wide()) {
     <adv-widget-zone zone="header" />

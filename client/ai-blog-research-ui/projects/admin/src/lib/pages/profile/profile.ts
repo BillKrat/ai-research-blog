@@ -1,6 +1,7 @@
 // Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -62,6 +63,19 @@ export class Profile implements OnInit {
 
   /** What this person may do, as the server resolves it from their roles. */
   protected readonly rights = signal<MyRight[]>([]);
+
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  private readonly passwordSection = viewChild<ElementRef<HTMLElement>>('passwordSection');
+
+  constructor() {
+    // "Change password" links to /profile#password; the form appears only once the profile has loaded
+    effect(() => {
+      const form = this.passwordSection()?.nativeElement;
+      if (form && this.fragment() === 'password') {
+        form.scrollIntoView?.({ block: 'start' });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadVerification();

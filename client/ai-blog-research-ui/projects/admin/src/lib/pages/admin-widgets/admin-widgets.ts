@@ -13,7 +13,7 @@ const ZONE_NAMES: Record<string, string> = { header: 'Header', left: 'Left', rig
 /**
  * The Widgets page, as in BlogEngine.NET: the four zones of the public page (header, left, right, footer) with the widgets placed in each, and what
  * can be placed. Add a widget to a zone, move it up or down, edit its title and the settings it declared, or remove it. A placement whose plug-in is
- * switched off keeps its place and is marked, and returns when the plug-in is switched on. A phone shows only the header and footer zones.
+ * switched off keeps its place and is marked, and returns when the plug-in is switched on. A phone moves the right zone above the footer and hides the left one.
  */
 @Component({
   selector: 'adv-admin-widgets',

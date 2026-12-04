@@ -24,6 +24,8 @@ export interface PluginSettingDefinition {
   kind: 'Text' | 'Lines' | 'Bool' | 'Number' | 'Secret';
   default: string;
   maxLength: number;
+  /** When given, the value is one of these and the form draws a drop-down. */
+  choices?: string[];
 }
 
 /** A plug-in's declared settings and the value of each now (the default where none is saved). */

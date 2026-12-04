@@ -28,7 +28,7 @@
       }
     </adv-entity-form>
 
-    <form class="profile__password" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+    <form #passwordSection id="password" class="profile__password" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
       <h3>Change password</h3>
 
       @if (mustChangePassword()) {

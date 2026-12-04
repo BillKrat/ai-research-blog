@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { WidgetZone } from './widget-zone';
+import { AuthService } from '@adventures/core';
+import { signal } from '@angular/core';
 
 describe('WidgetZone', () => {
   function setup(zone: string) {
@@ -51,6 +53,30 @@ describe('WidgetZone', () => {
     expect(rem).toBe(true);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(1.3125);
     expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+  });
+
+  it('asks again when someone signs in or out, so a widget for administrators comes and goes without a reload', () => {
+    const token = signal<string | null>(null);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: { accessToken: token.asReadonly() } }] });
+    const fixture = TestBed.createComponent(WidgetZone);
+    fixture.componentRef.setInput('zone', 'right');
+    const http = TestBed.inject(HttpTestingController);
+    const page = fixture.nativeElement as HTMLElement;
+    const answer = (titles: string[]) => {
+      http.expectOne((r) => r.url.endsWith('/api/public/widgets/right')).flush(titles.map((t, i) => widget(String(i), t, '<p>x</p>')));
+      fixture.detectChanges();
+      return Array.from(page.querySelectorAll('h3')).map((h) => h.textContent);
+    };
+    fixture.detectChanges();
+    expect(answer(['Open'])).toEqual(['Open']);
+
+    token.set('signed-in');
+    fixture.detectChanges();
+    expect(answer(['Open', 'Administration'])).toEqual(['Open', 'Administration']);
+
+    token.set(null);
+    fixture.detectChanges();
+    expect(answer(['Open'])).toEqual(['Open']);
   });
 
   it('draws nothing at all when the zone is empty, and marks itself so the layout can close the gap', () => {
