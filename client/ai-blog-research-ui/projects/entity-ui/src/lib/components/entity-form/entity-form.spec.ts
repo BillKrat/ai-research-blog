@@ -227,13 +227,38 @@ describe('EntityForm', () => {
       return { fixture, root: fixture.nativeElement as HTMLElement, started, editor };
     }
 
-    it('edits an Html post in the Word-like editor, with no Markdown, Editor or Preview buttons', async () => {
+    it('edits an Html post in the Word-like editor, with one HTML switch to its source', async () => {
       const { root, started } = await open('Html');
 
       expect(started.length).toBe(1);
       expect((started[0]['target'] as HTMLTextAreaElement).value).toBe('<p>Hello <strong>there</strong></p>');
       expect(root.querySelector('adv-html-editor')).not.toBeNull();
-      expect(root.querySelector('.entity-form__rich-head button')).toBeNull();
+      expect(Array.from(root.querySelectorAll('.entity-form__rich-head button')).map((b) => b.getAttribute('aria-label'))).toEqual(['HTML']);
+    });
+
+    it('switches an Html post between the Word-like editor and its HTML source, keeping what was typed in either', async () => {
+      const { fixture, root, started } = await open('Html');
+      const click = async () => {
+        (root.querySelector('.entity-form__rich-head button') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+
+      await click();
+      const source = root.querySelector('textarea[data-field="Content"]') as HTMLTextAreaElement;
+      expect(root.querySelector('adv-html-editor')).toBeNull();
+      expect(source.value).toBe('<p>Hello <strong>there</strong></p>');
+      expect(Array.from(root.querySelectorAll('.entity-form__rich-head button')).map((b) => b.getAttribute('aria-label'))).toEqual(['Editor']);
+      expect(fixture.componentInstance.form.dirty).toBe(false);
+
+      source.value = '<p>From the source</p>';
+      source.dispatchEvent(new Event('input'));
+      await click();
+
+      expect(root.querySelector('adv-html-editor')).not.toBeNull();
+      expect((started.at(-1)!['target'] as HTMLTextAreaElement).value).toBe('<p>From the source</p>');
+      expect(fixture.componentInstance.form.value['Content']).toBe('<p>From the source</p>');
     });
 
     it('stores what is typed as HTML and marks the form changed, but not just because it opened', async () => {
@@ -263,6 +288,13 @@ describe('EntityForm', () => {
   });
 
   describe('editor view of a Markdown field', () => {
+    /** Types into the Markdown text box the way a person does, so the form and the screen both see it. */
+    const type = (root: HTMLElement, text: string) => {
+      const box = root.querySelector('textarea[aria-label="Content"]') as HTMLTextAreaElement;
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+    };
+
     async function openPage(content?: string) {
       TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideMarkdown()] });
       const fixture = TestBed.createComponent(EntityForm);
@@ -317,31 +349,40 @@ describe('EntityForm', () => {
 
       expect(root.querySelector('adv-visual-editor')).toBeNull();
       expect((root.querySelector('textarea[aria-label="Content"]') as HTMLTextAreaElement).value).toBe(html);
-      expect(root.querySelector('.entity-form__rich-note')?.textContent).toContain('Markdown view');
+      expect(root.querySelector('.entity-form__rich-note')?.textContent).toContain('Preview');
       expect(fixture.componentInstance.form.dirty).toBe(false);
     });
 
-    it('does not switch to the Editor while the text holds something it cannot keep, and does once it is gone', async () => {
+    it('shows a read-only preview, not the Editor, while the text holds something it cannot keep, and the Editor once it is gone', async () => {
       const { fixture, root, click } = await openPage(html);
 
-      await click('Editor');
+      await click('Preview');
 
       expect(root.querySelector('adv-visual-editor')).toBeNull();
+      expect(root.querySelector('textarea[aria-label="Content"]')).toBeNull();
+      expect(root.querySelector('.entity-form__preview adv-markdown-content')).not.toBeNull();
+      expect(root.querySelector('.entity-form__rich-note')).not.toBeNull();
       expect(fixture.componentInstance.form.value['Content']).toBe(html);
+      expect(fixture.componentInstance.form.dirty).toBe(false);
 
-      fixture.componentInstance.form.controls['Content'].setValue('# Plain now');
+      await click('Markdown');
+      expect(root.querySelector('textarea[aria-label="Content"]')).not.toBeNull();
+
+      type(root, '# Plain now');
+      fixture.detectChanges();
       await click('Editor');
 
       expect(root.querySelector('adv-visual-editor')).not.toBeNull();
       expect(root.querySelector('.entity-form__rich-note')).toBeNull();
     });
 
-    it('refuses the Editor for HTML typed in the Markdown view', async () => {
+    it('offers Preview, not the Editor, for HTML typed in the Markdown view', async () => {
       const { fixture, root, click } = await openPage();
       await click('Markdown');
-      fixture.componentInstance.form.controls['Content'].setValue(html);
+      type(root, html);
+      fixture.detectChanges();
 
-      await click('Editor');
+      await click('Preview');
 
       expect(root.querySelector('adv-visual-editor')).toBeNull();
       expect(root.querySelector('.entity-form__rich-note')).not.toBeNull();

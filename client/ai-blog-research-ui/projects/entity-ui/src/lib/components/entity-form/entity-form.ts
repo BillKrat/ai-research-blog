@@ -6,12 +6,16 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Busy } from '../busy/busy';
 import { VisualEditor } from '../visual-editor/visual-editor';
+import { MarkdownContent } from '../markdown-content/markdown-content';
 import { visualEditorKeeps } from '../visual-editor/visual-keeps';
 import { HtmlEditor } from '../html-editor/html-editor';
 import { EntityApiService, EntityFieldSchema, EntityFormModel, LookupOption, SUPPORTED_CONTRACT_VERSION } from '@adventures/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LabelPipe } from '../../i18n/labels';
+
+/** What a rich text field shows. */
+export type RichView = 'editor' | 'source' | 'preview';
 
 /** How a field is drawn; decided from the server-supplied type name, never from the entity. */
 export type ControlKind = 'text' | 'date' | 'number' | 'checkbox' | 'ref' | 'refs' | 'markdown' | 'html' | 'choice';
@@ -26,7 +30,7 @@ export type ControlKind = 'text' | 'date' | 'number' | 'checkbox' | 'ref' | 'ref
  */
 @Component({
   selector: 'adv-entity-form',
-  imports: [Busy, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, VisualEditor, HtmlEditor, MatIconModule, MatTooltipModule, LabelPipe],
+  imports: [Busy, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, VisualEditor, HtmlEditor, MarkdownContent, MatIconModule, MatTooltipModule, LabelPipe],
   templateUrl: './entity-form.html',
   styleUrl: './entity-form.scss',
 })
@@ -123,35 +127,62 @@ export class EntityForm implements OnChanges {
     this.form.controls[name].markAsDirty();
   }
 
-  /** Which Markdown fields the person switched to the Markdown text. A Markdown field opens in the Editor (what most people expect). */
-  protected readonly source = signal<Record<string, boolean>>({});
+  /**
+   * What each rich field shows: the visual editor (what most people expect), the source text in the format the item has (Markdown or HTML; the format
+   * itself never changes), or, for Markdown the Editor cannot keep, a read-only preview.
+   */
+  protected readonly views = signal<Record<string, RichView>>({});
 
-  /** Markdown fields whose text the Editor cannot keep: they stay in the Markdown view, with the reason shown. */
-  protected readonly blocked = signal<Record<string, boolean>>({});
+  protected viewOf(field: EntityFieldSchema): RichView {
+    return this.views()[field.name] ?? 'editor';
+  }
 
-  protected toggleSource(name: string): void {
-    if (this.source()[name]) {
-      const keeps = visualEditorKeeps(String(this.form.controls[name]?.value ?? ''));
-      this.blocked.update((current) => ({ ...current, [name]: !keeps }));
-      if (!keeps) {
-        return;
-      }
+  /** False for Markdown the visual editor cannot hold without losing something. HTML items have their own editor, so they are always kept. */
+  protected keeps(field: EntityFieldSchema): boolean {
+    return this.kindOf(field) !== 'markdown' || visualEditorKeeps(this.textOf(field));
+  }
+
+  /** Where the switch leads: from the source to the Editor (or the preview), from either of those to the source. */
+  private nextView(field: EntityFieldSchema): RichView {
+    if (this.viewOf(field) !== 'source') {
+      return 'source';
     }
 
-    this.source.update((current) => ({ ...current, [name]: !current[name] }));
+    return this.keeps(field) ? 'editor' : 'preview';
+  }
+
+  /** The words on the switch: what it leads to, the source being named by its format. */
+  protected switchKey(field: EntityFieldSchema): 'markdownMode' | 'htmlMode' | 'editorMode' | 'previewMode' {
+    switch (this.nextView(field)) {
+      case 'source':
+        return this.kindOf(field) === 'html' ? 'htmlMode' : 'markdownMode';
+      case 'preview':
+        return 'previewMode';
+      default:
+        return 'editorMode';
+    }
+  }
+
+  protected switchIcon(field: EntityFieldSchema): string {
+    const next = this.nextView(field);
+    return next === 'source' ? 'code' : next === 'preview' ? 'visibility' : 'edit_note';
+  }
+
+  protected switchView(field: EntityFieldSchema): void {
+    const next = this.nextView(field);
+    this.views.update((current) => ({ ...current, [field.name]: next }));
   }
 
   /** The Editor writes the whole text again on the first change, so text it cannot keep opens as Markdown instead. */
   private protectMarkdown(): void {
-    const blocked: Record<string, boolean> = {};
+    const views: Record<string, RichView> = {};
     for (const field of this.model.schema.fields) {
-      if (this.kindOf(field) === 'markdown' && !visualEditorKeeps(this.textOf(field))) {
-        blocked[field.name] = true;
+      if (this.kindOf(field) === 'markdown' && !this.keeps(field)) {
+        views[field.name] = 'source';
       }
     }
 
-    this.blocked.set(blocked);
-    this.source.update((current) => ({ ...current, ...blocked }));
+    this.views.set(views);
   }
 
   /** The Visual editor changed something: the field now holds the Markdown it produced. */

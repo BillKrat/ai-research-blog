@@ -80,12 +80,13 @@ describe('button contract (icons and keyed text)', () => {
 
   it('shows only the icon on administration buttons: the words are the hover text (review item: less crowded)', () => {
     // visitors and people signing in keep the words: they cannot be expected to know the icons
+    // the editor switch of a rich text field names the format it leads to (Markdown or HTML), which an icon cannot say (human, 2026-12-05)
     // two more keep words on purpose, each with its own spec: the Add button of a related list ("nobody has to guess what the plus
     // does") and the conversation's quick replies, whose words are the decision being recorded
     const keepsWords = (file: string) =>
       file.startsWith('projects/blog-reader/') || /\/(login|setup|recover|forgot-password|verify-email|relation-grid|conversation)\//.test(file);
     const wordy = buttons().filter((b) => {
-      if (keepsWords(b.file) || b.attributes.includes('mat-menu-item')) { // an entry in a drop-down menu is read, not hovered
+      if (keepsWords(b.file) || b.attributes.includes('mat-menu-item') || b.attributes.includes('entity-form__switch')) { // an entry in a drop-down menu is read, not hovered
         return false;
       }
 

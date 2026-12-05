@@ -38,6 +38,12 @@
   align-items: center;
 }
 
+.entity-form__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .entity-form__rich-note {
   margin: 0;
   font-size: 0.875rem;

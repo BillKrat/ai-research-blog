@@ -57,32 +57,45 @@
             <div class="entity-form__rich-head">
               <span>{{ labelOf(field) }} (Markdown)</span>
               <span class="entity-form__rich-tools">
-                <button type="button" (click)="toggleSource(field.name)" [matTooltip]="(source()[field.name] ? 'editorMode' : 'markdownMode') | label" [attr.aria-label]="(source()[field.name] ? 'editorMode' : 'markdownMode') | label"><mat-icon>{{ source()[field.name] ? 'edit_note' : 'code' }}</mat-icon></button>
+                <button type="button" class="entity-form__switch" (click)="switchView(field)" [matTooltip]="switchKey(field) | label" [attr.aria-label]="switchKey(field) | label"><mat-icon>{{ switchIcon(field) }}</mat-icon> {{ switchKey(field) | label }}</button>
               </span>
             </div>
-            @if (blocked()[field.name]) {
+            @if (viewOf(field) !== 'editor' && !keeps(field)) {
               <p class="entity-form__rich-note" role="status">{{ 'visualCannotKeep' | label }}</p>
             }
-            @if (!source()[field.name]) {
-              @defer (on immediate) {
-                <adv-visual-editor [markdown]="textOf(field)" [label]="labelOf(field)" (markdownChange)="setMarkdown(field.name, $event)" />
-              } @placeholder {
-                <adv-busy />
+            @switch (viewOf(field)) {
+              @case ('editor') {
+                @defer (on immediate) {
+                  <adv-visual-editor [markdown]="textOf(field)" [label]="labelOf(field)" (markdownChange)="setMarkdown(field.name, $event)" />
+                } @placeholder {
+                  <adv-busy />
+                }
               }
-            } @else {
-              <textarea [formControlName]="field.name" rows="16" [attr.aria-label]="labelOf(field)" [attr.data-field]="field.name"></textarea>
+              @case ('source') {
+                <textarea [formControlName]="field.name" rows="16" [attr.aria-label]="labelOf(field)" [attr.data-field]="field.name"></textarea>
+              }
+              @case ('preview') {
+                <div class="entity-form__preview"><adv-markdown-content [markdown]="textOf(field)" /></div>
+              }
             }
           </div>
         }
         @case ('html') {
           <div class="entity-form__rich">
             <div class="entity-form__rich-head">
-              <span>{{ labelOf(field) }}</span>
+              <span>{{ labelOf(field) }} (HTML)</span>
+              <span class="entity-form__rich-tools">
+                <button type="button" class="entity-form__switch" (click)="switchView(field)" [matTooltip]="switchKey(field) | label" [attr.aria-label]="switchKey(field) | label"><mat-icon>{{ switchIcon(field) }}</mat-icon> {{ switchKey(field) | label }}</button>
+              </span>
             </div>
-            @defer (on immediate) {
-              <adv-html-editor [html]="textOf(field)" [label]="labelOf(field)" (htmlChange)="setMarkdown(field.name, $event)" />
-            } @placeholder {
-              <adv-busy />
+            @if (viewOf(field) === 'source') {
+              <textarea [formControlName]="field.name" rows="16" [attr.aria-label]="labelOf(field)" [attr.data-field]="field.name"></textarea>
+            } @else {
+              @defer (on immediate) {
+                <adv-html-editor [html]="textOf(field)" [label]="labelOf(field)" (htmlChange)="setMarkdown(field.name, $event)" />
+              } @placeholder {
+                <adv-busy />
+              }
             }
           </div>
         }
