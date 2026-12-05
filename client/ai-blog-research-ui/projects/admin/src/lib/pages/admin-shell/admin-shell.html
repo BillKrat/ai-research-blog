@@ -1,4 +1,4 @@
-<div class="admin-shell" [class.admin-shell--collapsed]="collapsed()">
+<div class="admin-shell" [class.admin-shell--collapsed]="collapsed()" [class.admin-shell--bare]="bare()">
   @if (banner(); as b) {
     <p class="admin-shell__banner" role="status">
       <span>{{ b.text }}</span>
@@ -12,6 +12,7 @@
     <p class="admin-shell__mirror" role="status"><mat-icon aria-hidden="true">sync_alt</mat-icon> Mirroring {{ m.shows }}: {{ m.own }} shows that site, and changes made here change it. Stop on the Dashboard.</p>
   }
 
+  @if (!bare()) {
   <nav class="admin-shell__nav" aria-label="Admin">
     <button
       type="button"
@@ -86,6 +87,7 @@
       <p class="admin-shell__none">You do not have access to the admin area.</p>
     }
   </nav>
+  }
 
   <main class="admin-shell__content">
     <router-outlet />

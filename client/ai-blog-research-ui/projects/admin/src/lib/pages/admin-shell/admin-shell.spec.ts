@@ -2,7 +2,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { PageBannerService } from '@adventures/core';
 import { AdminShell } from './admin-shell';
 
@@ -59,6 +59,32 @@ describe('AdminShell', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('do not have access');
+  });
+
+  describe('where the menu is optional (the profile screen)', () => {
+    const open = (sections: unknown[]) => {
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { data: { menuOptional: true } } } });
+      const fixture = TestBed.createComponent(AdminShell);
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/admin/menu')).flush({ sections });
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('draws no frame for a person with no admin menu, and does not tell them they lack access', () => {
+      const root = open([]);
+
+      expect(root.querySelector('.admin-shell__nav')).toBeNull();
+      expect(root.textContent).not.toContain('do not have access');
+      expect(root.querySelector('router-outlet')).not.toBeNull();
+    });
+
+    it('draws the menu for a person who has one', () => {
+      const root = open([{ id: 'Content', label: 'Content', items: [] }]);
+
+      expect(root.querySelector('.admin-shell__nav')).not.toBeNull();
+      expect(root.querySelector('router-outlet')).not.toBeNull();
+    });
   });
 
   describe('collapsing the menu', () => {

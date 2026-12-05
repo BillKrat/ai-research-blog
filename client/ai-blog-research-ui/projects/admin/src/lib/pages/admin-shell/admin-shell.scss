@@ -10,6 +10,11 @@
     grid-template-columns: 1fr;
   }
 
+  // no menu: the screen alone, in one column (declared after the collapsed rule's grid, which it must also override)
+  &.admin-shell--bare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   &--collapsed {
     grid-template-columns: 3.5rem minmax(0, 1fr);
 

@@ -52,9 +52,12 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('@adventures/admin').then((m) => m.Login) },
   { path: 'logout', canActivate: [logOffGuard], children: [] },
   {
+    // Inside the admin frame, so the menu that links here stays; a signed-in person with no admin menu sees the screen alone.
     path: 'profile',
-    loadComponent: () => import('@adventures/admin').then((m) => m.Profile),
+    loadComponent: () => import('@adventures/admin').then((m) => m.AdminShell),
     canActivate: [authGuard],
+    data: { menuOptional: true },
+    children: [{ path: '', loadComponent: () => import('@adventures/admin').then((m) => m.Profile) }],
   },
   {
     // The Test steps of one collaboration item on a bare page, for the pop-out window (no admin frame).

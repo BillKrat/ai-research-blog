@@ -6,6 +6,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SiteService } from '@adventures/blog-reader';
+import { AdminMenuService } from '@adventures/core';
 import { App } from './app';
 
 describe('App layout width', () => {
@@ -33,6 +34,32 @@ describe('App layout width', () => {
     await router.navigateByUrl('/login');
     fixture.detectChanges();
     expect(page().classList.contains('page--wide')).toBe(false);
+  });
+});
+
+describe('App on the profile address', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }])],
+    }).compileComponents();
+  });
+
+  it('keeps the public layout for a person with no admin menu, and uses the admin layout for one who has it', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const page = () => (fixture.nativeElement as HTMLElement).querySelector('.page') as HTMLElement;
+
+    await TestBed.inject(Router).navigateByUrl('/profile#password');
+    fixture.detectChanges();
+    expect(page().classList.contains('page--wide')).toBe(false);
+
+    TestBed.inject(AdminMenuService).load();
+    for (const request of TestBed.inject(HttpTestingController).match((r) => r.url.endsWith('/api/admin/menu'))) {
+      request.flush({ sections: [{ id: 'Users', label: 'Users', items: [] }] });
+    }
+    fixture.detectChanges();
+    expect(page().classList.contains('page--wide')).toBe(true);
   });
 });
 

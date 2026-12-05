@@ -1,7 +1,7 @@
 // Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { PageBannerService } from '@adventures/core';
@@ -29,6 +29,10 @@ export class AdminShell implements OnInit {
 
   protected readonly username = this.auth.username;
 
+  /** True where the screen is for everyone signed in (the profile): with no admin menu the frame is not drawn at all. */
+  private readonly menuOptional = inject(ActivatedRoute).snapshot?.data?.['menuOptional'] === true;
+  protected readonly bare = computed(() => this.menuOptional && this.menuService.menu().sections.length === 0);
+
   /** While this address mirrors another site: which site it shows, and which address it is (a notice on every admin screen, because edits change the other site). */
   protected readonly mirroring = computed(() => {
     const current = this.tenantService.current();
@@ -42,6 +46,16 @@ export class AdminShell implements OnInit {
   private readonly chosen = signal<string | null | undefined>(undefined);
 
   constructor() {
+    // The server refuses the menu while a password change is forced, so it is asked for again once the password is changed.
+    let held = this.auth.mustChangePassword();
+    effect(() => {
+      const now = this.auth.mustChangePassword();
+      if (held && !now) {
+        this.menuService.load();
+      }
+      held = now;
+    });
+
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.url.set(event.urlAfterRedirects);

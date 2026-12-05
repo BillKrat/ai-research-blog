@@ -66,8 +66,16 @@ export class App implements OnInit {
   protected readonly tagline = computed(() => this.site.settings().tagline);
   /** Dark unless the visitor chose otherwise, or (before they ever did) the last site default this browser saw says light. */
   protected readonly isDark = signal(readMode(CHOICE_KEY) !== 'light' && (readMode(CHOICE_KEY) === 'dark' || readMode(SITE_KEY) !== 'light'));
-  /** True under /admin: the admin area uses the whole window (menu at the left edge); the public site keeps its reading width. */
-  protected readonly wide = signal(false);
+  /** The address being shown, which decides the layout. */
+  private readonly address = signal('/');
+  /**
+   * True under /admin, and on the profile for a person who has the admin menu: the admin area uses the whole window (menu at the left edge, no widget
+   * zones); the public site keeps its reading width.
+   */
+  protected readonly wide = computed(() => {
+    const path = this.address().split(/[?#]/)[0];
+    return path.startsWith('/admin') || (path === '/profile' && this.adminMenu.hasMenu());
+  });
   protected readonly liveData = signal(false);
 
   protected readonly isAuthenticated = this.authService.isAuthenticated;
@@ -133,14 +141,14 @@ export class App implements OnInit {
     // leaving the settings screen: read them again, so a title just saved shows without a browser refresh
     // the address being opened: the router does not know it yet while its first screen is still loading
     let lastUrl = this.router.navigated ? this.router.url : this.location.path() || '/';
-    this.wide.set(lastUrl.startsWith('/admin'));
+    this.address.set(lastUrl);
     // The layout (full width with no widget zones in the admin area, the reading column with zones on the public site) changes as soon as the
     // route is recognised, before the new screen opens, so a screen never shows for a moment in the previous area's layout and then jumps.
     this.router.events.pipe(filter((event) => event instanceof RoutesRecognized)).subscribe((event) => {
-      this.wide.set(event.urlAfterRedirects.startsWith('/admin'));
+      this.address.set(event.urlAfterRedirects);
     });
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
-      this.wide.set(event.urlAfterRedirects.startsWith('/admin'));
+      this.address.set(event.urlAfterRedirects);
       if (lastUrl.startsWith('/admin/settings') && !event.urlAfterRedirects.startsWith('/admin/settings')) {
         this.site.refresh();
         this.language.load().subscribe();
