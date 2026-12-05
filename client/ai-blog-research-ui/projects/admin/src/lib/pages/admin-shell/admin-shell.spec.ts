@@ -156,6 +156,19 @@ describe('AdminShell', () => {
       expect(link.querySelector('.admin-shell__badge')?.textContent?.trim()).toBe('2');
     });
 
+    it('hides the account buttons above the menu while collapsed, as there is no room for them, and brings them back', () => {
+      const { fixture, root, toggle } = open();
+      expect(root.querySelector('.admin-shell__panel-actions')).not.toBeNull();
+
+      toggle().click();
+      fixture.detectChanges();
+      expect(root.querySelector('.admin-shell__panel-actions')).toBeNull();
+
+      toggle().click();
+      fixture.detectChanges();
+      expect(root.querySelector('.admin-shell__panel-actions')).not.toBeNull();
+    });
+
     it('remembers the choice for the next visit', () => {
       const first = open();
       first.toggle().click();
