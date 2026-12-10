@@ -4,6 +4,14 @@ Ideas and planned work that are not the current path. "Put it in backlog" means 
 
 Guiding aim: keep eyes on the running system at every level (logs, exceptions, health) so a human or an AI through MCP can isolate a production issue fast. Add seams for that even when they start as placeholders.
 
+## Found setting up a new account (human, 2026-12-10)
+
+Setting up the `Copilot` account (a draft-only posting account) as a real-world exercise turned up three gaps. Adding a role (Admin > Roles had no New button) was fixed and deployed the same day.
+
+1. **Refusals are not logged.** A 403 is not an exception, so the exception log had no trace of why Copilot was turned away; only slow-request entries showed activity. Record each refusal of a signed-in person (user, tenant, route, the right that was missing) the way slow requests are recorded (Foundation `Adventures.WebApi/Diagnostics/Performance` is the model), rate-limited so a probe cannot flood the log; anonymous 401s stay out.
+2. **The Users screen does not say a role is for this tenant only.** A role given on Admin > Users applies only in the tenant being worked in; the human gave Copilot Developer in DEV Main and it was refused in Adventures On The Edge. Say so next to the role list (name the tenant), and consider an "in every tenant" choice for a platform administrator (what `docs/Claude-nquad-tool grant` does today).
+3. **A forced password change is not explained at the top.** On a first sign-in every click lands on the Profile page, and the reason only shows in the password area further down. Keep that message, and add a notice at the top of the page (and when a click is redirected there) saying the password must be changed before other pages open. Client: `core` auth guard and interceptor, `admin` profile and admin shell.
+
 ## Last task before the beta code cut-off (human, 2026-11-27)
 
 After the schema browser separation work: a `legacysite` installation holding years of legacy blogs, then performance, load and full regression testing on it. Includes the data decisions that are costly to change once users have data. Plan: [Claude-backlog-legacy-load-test.md](Claude-backlog-legacy-load-test.md).
