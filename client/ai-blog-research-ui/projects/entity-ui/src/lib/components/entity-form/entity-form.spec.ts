@@ -285,6 +285,75 @@ describe('EntityForm', () => {
         expect(Array.from(root.querySelectorAll('.entity-form__rich-head button')).map((b) => b.getAttribute('aria-label'))).toEqual(['Markdown']);
       }
     });
+
+    describe('a new post, where the format is a choice (human, 2026-12-10: developers write Markdown)', () => {
+      const key = 'entity.last.urn:page.ContentFormat';
+
+      function newPostModel(): EntityFormModel {
+        const model = pageModel();
+        const fields = [
+          model.schema.fields[0],
+          { name: 'ContentFormat', type: 'String', isRequired: false, label: 'Format', order: 2, choices: ['Html', 'Markdown'], remember: true },
+          { ...model.schema.fields[2], order: 3 },
+        ];
+        return { contractVersion: 1, schema: { ...model.schema, fields }, entity: { entityId: '', values: { Title: '', ContentFormat: null as unknown as string, Content: '' } } };
+      }
+
+      async function openNew() {
+        TestBed.configureTestingModule({
+          providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideMarkdown(),
+            { provide: TINYMCE_LOADER, useValue: () => Promise.resolve({ init: () => Promise.resolve([{ on() { /* nothing */ }, getContent: () => '', setContent() { /* nothing */ }, remove() { /* nothing */ } }]) }) },
+          ],
+        });
+        const fixture = TestBed.createComponent(EntityForm);
+        applyModel(fixture, newPostModel());
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        return { fixture, root: fixture.nativeElement as HTMLElement };
+      }
+
+      beforeEach(() => {
+        const store = new Map<string, string>();
+        vi.stubGlobal('localStorage', {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, value: string) => void store.set(k, value),
+          removeItem: (k: string) => void store.delete(k),
+          clear: () => store.clear(),
+        });
+      });
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      it('starts in the Word-like editor, and choosing Markdown swaps in the Markdown editor before anything is typed', async () => {
+        const { fixture, root } = await openNew();
+        const select = root.querySelector('select[aria-label="Format"]') as HTMLSelectElement;
+        expect(select.value).toBe('Html');
+        expect(root.querySelector('adv-html-editor')).not.toBeNull();
+
+        select.value = 'Markdown';
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(root.querySelector('adv-html-editor')).toBeNull();
+        expect(root.querySelector('adv-visual-editor')).not.toBeNull();
+        expect(fixture.componentInstance.form.value['ContentFormat']).toBe('Markdown');
+      });
+
+      it('starts from the format last saved in this browser, so a developer who chose Markdown gets it again', async () => {
+        localStorage.setItem(key, 'Markdown');
+        const { root } = await openNew();
+
+        expect((root.querySelector('select[aria-label="Format"]') as HTMLSelectElement).value).toBe('Markdown');
+        expect(root.querySelector('adv-visual-editor')).not.toBeNull();
+        expect(root.querySelector('adv-html-editor')).toBeNull();
+      });
+    });
   });
 
   describe('editor view of a Markdown field', () => {
