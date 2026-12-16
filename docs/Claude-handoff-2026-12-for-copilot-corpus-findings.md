@@ -40,7 +40,7 @@ My recommendations, with reasons:
 6. **Packages**: `Microsoft.Data.Sqlite` (MIT) with its bundled SQLite; verify on NuGet that the bundled build includes FTS5 and verify every licence before referencing. The builder script is Python and lives in the contribution folder (`rag/build_index.py`, `rag/SCHEMA.md`, `bench.py`, licence manifest, as your handoff 005 planned); keep it dependency-light and say how to run it.
 7. **Measure first, then decide**: on the 2.1 GB corpus record scan time (cold and warm), index build time, index size (decision 7's old ratio suggests roughly 1.7 GB, but measure), and p50/p95 for a literal, a common word, a rare phrase and an accented query, for both Dals. Put the numbers in a new decision (12) with the date.
 
-## 5. Task 3: a standalone HTTP MCP host with JWT (prepare, build after the owner decides the key)
+## 5. Task 3: a standalone HTTP MCP host with JWT (decided: asymmetric public key)
 
 Why: the owner wants this to be a deployable, standalone MCP server that his other (separate, private) project can call as a client, with no shared code. The standard route needs no code from anywhere else.
 
@@ -48,14 +48,14 @@ Design recommendation:
 
 - **New host mode, new project** (for example `CorpusCli.Host.Http`, or `corpus serve`), composition root only (R10). It uses the official SDK's ASP.NET Core HTTP transport (package `ModelContextProtocol.AspNetCore`; verify its licence and API on NuGet first) and the same four tools and presenters. The stdio host stays.
 - **Authentication = JWT bearer validation only**, with Microsoft's `Microsoft.AspNetCore.Authentication.JwtBearer` (MIT; verify). The server validates; it never issues tokens in production. Everything comes from configuration, so a hosting environment sets it with environment variables: issuer, audience, the verification key, and the required scope. Names are generic (`Auth__Issuer`, `Auth__Audience`, `Auth__PublicKeyPem` or `Auth__JwksUrl`, `Auth__RequiredScope`); describe them as "any JWT issuer" in public docs and never name another project.
-- **Key choice is pending the owner.** Recommendation: asymmetric signing (RS256 or ES256) so this server holds only a public key and a leaked server config cannot mint tokens. A shared symmetric key is rejected. Build the code so either a PEM or a JWKS URL works; the owner decides which one is used.
+- **Key decision (owner, 2026-12-16): asymmetric signing.** Tokens are signed with RS256 or ES256 by whoever issues them; this server is given only the public key, so a leaked server configuration cannot mint tokens. A shared symmetric key (HS256) is rejected: the validator must refuse it and must pin the accepted algorithms to the asymmetric ones (never accept `none`, never let the token choose). Support the public key as a PEM in configuration and, as a second option, a JWKS URL with key rotation (cache with a short lifetime and refresh on an unknown `kid`); which one a given deployment uses is configuration, not code. Do not add an HMAC code path "for convenience".
 - **Authorization as a policy at the edge** (R13): a `corpus.read` scope claim (space-separated `scope` claim) guards the MCP endpoint; the tool bodies never see a token. Unauthenticated gets 401 with no detail; wrong scope 403.
 - **Hardening**: HTTPS only; the built-in ASP.NET rate limiter per client; request body and argument caps (the Bll limits already exist); logs without tokens, paths or stack traces; no CORS (machine-to-machine); health endpoint that reveals nothing.
 - **Tests**: locally signed tokens (a throwaway key in the test project) for: no token, expired, wrong audience, wrong issuer, wrong signature, missing scope, valid scope; and one end-to-end MCP call through the HTTP host.
 - **Do not build a token issuer in the repo** (a test-only signer lives in tests). Deployment notes (app-pool environment variables, publish, the folder holding the corpus) go in a README section, generic to any ASP.NET Core host.
 - **Capacity**: before any deployment claim, measure scan and index latency on the target host's storage and its memory limits; record them in a decision.
 
-Status: design and tests may start; wiring a real key waits for the owner's answer. Do not guess it.
+Status: the key type is decided, so build it. What is still the owner's: the actual public key or JWKS address, the issuer and audience values, and the deployment. Put placeholders in configuration examples, never a real key or host name, and add the algorithm-confusion tests (an HS256 token signed with the public key as the secret, `alg: none`, a wrong `kid`) to the test list above.
 
 ## 6. What the other side does (so you do not build it)
 
