@@ -60,7 +60,7 @@
                   [attr.aria-label]="'Add to ' + labelOf(field)"
                   [placeholder]="'Add to ' + labelOf(field)"
                 />
-                <button type="button" (click)="addChoice(field)" [attr.aria-label]="'Add to ' + labelOf(field) + ' (adds and ticks it)'">Add</button>
+                <button type="button" class="entity-form__switch" (click)="addChoice(field)" [matTooltip]="'add' | label" [attr.aria-label]="'add' | label"><mat-icon>add</mat-icon> {{ 'add' | label }}</button>
                 @if (addErrors()[field.name]; as why) {
                   <span role="alert" class="entity-form__error">{{ why }}</span>
                 }
