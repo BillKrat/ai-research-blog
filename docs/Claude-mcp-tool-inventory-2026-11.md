@@ -1,5 +1,7 @@
 # MCP tool inventory and the two-layer plan (2026-11-20)
 
+> Superseded in part (2026-12-15): `IAppTool` and `IMcpOnlyTool` no longer exist; every tool is a Microsoft `AIFunction`. See [Claude-decision-2026-12-tool-standard.md](Claude-decision-2026-12-tool-standard.md). The inventory below is the historical picture.
+
 Groundwork for the human's tools vision (backlog, Features, first entry): the application's own tools work with no MCP server; an
 optional MCP server reuses them and adds the research tools. Read-only analysis of `McpServer.WebApi` (nothing was changed).
 

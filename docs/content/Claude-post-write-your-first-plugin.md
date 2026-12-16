@@ -76,7 +76,7 @@ public sealed class HelloPluginModule : IPluginModule
     {
         services.AddSingleton<ExceptionCounter>();
         services.AddPluginEventHandler<ExceptionRecordedEvent, CountExceptions>(Key);
-        services.AddSingleton<IAppTool>(new AppTool(
+        services.AddSingleton<AIFunction>(new AppTool(
             "hello_tool", "Says hello and how many exceptions this plug-in heard about.",
             """{ "type": "object", "properties": {} }""",
             "content.draft", "GET", "api/plugins/hello/say", [Key]));
