@@ -34,7 +34,7 @@ This is a published, licensed standard, not a public-domain one: Microsoft holds
 4. Delete `IAppTool` and `AppTool`; update the manifest, the inventory doc and the contract tests; deploy and run `Claude-verify.ps1`.
 5. Corpus tools join as one adapter in Foundation, only after Copilot's corpus-cli change lands and with the MIT notice for its code.
 
-Update 2026-12-15: stages 1 and 2 are built; `IAppTool` was deleted in stage 2 (every caller moved together), so stage 4 reduces to the manifest doc, the inventory and the deploy check.
+Update 2026-12-15: stages 1 and 2 are built; `IAppTool` was deleted in stage 2 (every caller moved together), and `IMcpOnlyTool` in stage 3 (research tools are `InProcessFunction`s), so stage 4 reduces to the inventory doc and the deploy check.
 
 ## Isolation (human requirement)
 
