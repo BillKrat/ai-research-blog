@@ -4,6 +4,17 @@ Ideas and planned work that are not the current path. "Put it in backlog" means 
 
 Guiding aim: keep eyes on the running system at every level (logs, exceptions, health) so a human or an AI through MCP can isolate a production issue fast. Add seams for that even when they start as placeholders.
 
+## Triage of 2026-12-15 and the real-world regression pass (Claude, 2026-12-15)
+
+The human is using the site for real work with Copilot (collaboration, posts, other features) and recording findings as he goes; this is the pause point. At the next staged fix session, Claude pulls in items from here when a finding touches the same code. Source: the exception triage through the read-only `copilot-diagnostics` client, 24 hours to the deploy (85 exceptions, 117 unresolved kinds, no real server errors).
+
+1. **Old BlogEngine addresses throw NG04002 (322 occurrences since 2026-10-22).** The client has no catch-all route, so `blogengine`, `Account/login.aspx`, `Blog/post.aspx`, `author/...`, `ymca/basketball.htm` and similar unknown paths log a client error and show nothing useful. Add a catch-all "Not found" page (no error logged), then redirects for the recurring legacy addresses (`author/...`, `Blog/post.aspx`) as BlogAI is retired.
+2. **`GET /api/public/startup` is slow (124 occurrences, 0.5 to 2.3 s against a 0.5 s limit).** Same cause probably behind slow `/api/public/menu`, `/api/public/widgets/*`, `/api/admin/menu` and `/api/admin/exceptions/count`: bunched around deploys and idle gaps (cold start, inferred not proven). This is the standing offer to make the uncached start-up read faster; consider a keep-warm too.
+3. **A few slow quad-table queries** on `/robots.txt`, `/` and the exception count (4 to 7 each, last 2026-12-15): look at them with the start-up work.
+4. **Triage status cannot be set by a machine.** The 117 kinds stay New until the human marks them in Admin > Exceptions; by design (Copilot is read-only). Mark the noise kinds Acknowledged after items 1 and 2.
+5. **Playwright end-to-end tests** (agreed 2026-12-10) for the three author fixes made today (add a tag from the post form, a blank form after saving a tag, Edit and Delete on one's own post) plus the three first tests already planned.
+6. **`content.read` is unproven live:** needs the `copilot-author` secret in the vault; then Claude lists and reads a post and a page as Copilot. Copilot's helper also needs a `--client` option (its own file).
+
 ## Found setting up a new account (human, 2026-12-10)
 
 Setting up the `Copilot` account (a draft-only posting account) as a real-world exercise turned up three gaps. Adding a role (Admin > Roles had no New button) was fixed and deployed the same day.
