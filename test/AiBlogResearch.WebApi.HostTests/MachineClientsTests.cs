@@ -45,15 +45,15 @@ public sealed class MachineClientsTests : IClassFixture<WebApplicationFactory<Pr
     }
 
     [Fact]
-    public void Copilot_author_drafts_and_nothing_else()
+    public void Copilot_author_drafts_and_reads_content_and_nothing_else()
     {
-        Assert.Equal(["content.draft"], Clients["copilot-author"]);
+        Assert.Equal(["content.draft", "content.read"], Clients["copilot-author"]);
     }
 
     [Fact]
-    public void No_copilot_client_holds_more_than_draft_or_diagnostics_read()
+    public void No_copilot_client_holds_more_than_draft_read_content_or_diagnostics_read()
     {
-        var allowed = new HashSet<string> { "content.draft", "mcp.diagnostics.read" };
+        var allowed = new HashSet<string> { "content.draft", "content.read", "mcp.diagnostics.read" };
 
         var tooMuch = Clients.Where(c => c.Key.StartsWith("copilot-", StringComparison.Ordinal)).SelectMany(c => c.Value.Where(s => !allowed.Contains(s)).Select(s => $"{c.Key}: {s}")).ToList();
 

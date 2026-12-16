@@ -39,9 +39,9 @@ public sealed class ToolManifestGuardTests : IClassFixture<WebApplicationFactory
         _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
 
     [Fact]
-    public void The_twenty_six_forwarding_tools_are_declared()
+    public void The_thirty_one_forwarding_tools_are_declared()
     {
-        Assert.Equal(26, Tools.Count); // the three page authoring tools added 2026-12-03
+        Assert.Equal(31, Tools.Count); // 26 + the four content read tools and service_status added 2026-12-15
         Assert.Equal(Tools.Count, Tools.Select(t => t.Name).Distinct().Count());
     }
 
