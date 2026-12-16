@@ -9,7 +9,7 @@ import { VisualEditor } from '../visual-editor/visual-editor';
 import { MarkdownContent } from '../markdown-content/markdown-content';
 import { visualEditorKeeps } from '../visual-editor/visual-keeps';
 import { HtmlEditor } from '../html-editor/html-editor';
-import { EntityApiService, EntityFieldSchema, EntityFormModel, LookupOption, SUPPORTED_CONTRACT_VERSION } from '@adventures/core';
+import { EntityApiService, EntityFieldSchema, EntityFormModel, LookupOption, SUPPORTED_CONTRACT_VERSION, describeApiError } from '@adventures/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LabelPipe } from '../../i18n/labels';
@@ -118,6 +118,58 @@ export class EntityForm implements OnChanges {
 
   protected isChosen(name: string, id: string): boolean {
     return this.chosen(name).includes(id);
+  }
+
+  /**
+   * Where a missing choice of a multi-valued pointer field may be created, by field name (the create link of the other collection, for example
+   * Tags to /api/tags). The host sets it only when the person holds the right, so the add box never appears for someone who would be refused.
+   */
+  @Input() adders: Record<string, string> = {};
+
+  /** What was typed in each add box, and why the last add failed. */
+  protected readonly adding = signal<Record<string, string>>({});
+  protected readonly addErrors = signal<Record<string, string>>({});
+
+  protected typeNew(name: string, text: string): void {
+    this.adding.update((current) => ({ ...current, [name]: text }));
+  }
+
+  /**
+   * Adds what was typed as a new choice and ticks it, so the writer never leaves the post. A name that already exists (any case) is only ticked, never
+   * created twice. A failed create keeps the text and says why.
+   */
+  protected addChoice(field: EntityFieldSchema): void {
+    const name = field.name;
+    const text = (this.adding()[name] ?? '').trim();
+    const link = this.adders[name];
+    if (!text || !link) {
+      return;
+    }
+
+    this.addErrors.update((current) => ({ ...current, [name]: '' }));
+    const existing = (this.options()[name] ?? []).find((option) => option.text.toLowerCase() === text.toLowerCase());
+    if (existing) {
+      if (!this.isChosen(name, existing.id)) {
+        this.toggleChoice(name, existing.id);
+      }
+
+      this.typeNew(name, '');
+      return;
+    }
+
+    this.api.create(link, { Name: text }).subscribe({
+      next: (created) => {
+        const id = created.entity.entityId;
+        if (!id) {
+          return;
+        }
+
+        this.options.update((current) => ({ ...current, [name]: [...(current[name] ?? []), { id, text }] }));
+        this.toggleChoice(name, id);
+        this.typeNew(name, '');
+      },
+      error: (error) => this.addErrors.update((current) => ({ ...current, [name]: describeApiError(error, `Could not add ${text}.`).join(' ') })),
+    });
   }
 
   protected toggleChoice(name: string, id: string): void {

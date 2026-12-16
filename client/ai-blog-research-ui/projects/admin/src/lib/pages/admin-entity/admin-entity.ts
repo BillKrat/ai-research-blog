@@ -10,7 +10,7 @@ import { RightsChecklist } from '../../components/rights-checklist/rights-checkl
 import { PlatformSwitch } from '../../components/platform-switch/platform-switch';
 import { EmailVerificationPanel } from '../../components/email-verification-panel/email-verification-panel';
 import { EntityForm, LabelPipe, RelationGrid } from '@adventures/entity-ui';
-import { describeApiError, EntityAction, EntityApiService, EntityFormModel, bindSpinner } from '@adventures/core';
+import { describeApiError, EntityAction, EntityApiService, EntityFormModel, ProfileService, bindSpinner } from '@adventures/core';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -32,6 +32,7 @@ export class AdminEntity implements OnInit {
   private readonly api = inject(EntityApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly profile = inject(ProfileService);
 
   protected readonly title = signal('');
   protected readonly model = signal<EntityFormModel | null>(null);
@@ -52,9 +53,35 @@ export class AdminEntity implements OnInit {
     this.collection = this.route.snapshot.data['collection'] as string;
     this.title.set(this.route.snapshot.data['title'] as string);
     this.listSegment = this.collection.split('/').pop() ?? '';
+    if (this.collection === '/api/posts') {
+      this.offerToAddTaxonomy();
+    }
+
     // Angular keeps this component alive when only the id changes (new -> the created entity), so load on every id, not once:
     // otherwise the screen stays on the blank "new" form and a second Save creates a duplicate.
     this.route.paramMap.subscribe((params) => this.load(params.get('id') ?? ''));
+  }
+
+  /** Where a writer who may add (not manage) tags and categories can add a missing one without leaving the post (the form shows the add boxes only for these). */
+  protected readonly adders = signal<Record<string, string>>({});
+  /** The name just added on the tag or category screen (shown until the next save), so a run of additions is easy to follow. */
+  protected readonly justAdded = signal('');
+
+  private isTerm(): boolean {
+    return this.collection === '/api/tags' || this.collection === '/api/categories';
+  }
+
+
+  private offerToAddTaxonomy(): void {
+    this.profile.getMyRights().subscribe({
+      next: (mine) => {
+        const names = new Set(mine.rights.map((right) => right.name));
+        if (names.has('taxonomy.add') || names.has('taxonomy.manage')) {
+          this.adders.set({ Tags: '/api/tags', Categories: '/api/categories' });
+        }
+      },
+      error: () => this.adders.set({}),
+    });
   }
 
   private load(id: string): void {
@@ -208,12 +235,18 @@ export class AdminEntity implements OnInit {
     }
 
     this.saveState.set('saving');
+    this.justAdded.set('');
     this.saveErrors.set([]);
     const call = this.isNew() ? this.api.create(this.collection, values) : this.api.update(this.link, current.entity.entityId, values);
     call.subscribe({
       next: (form) => {
         this.saveState.set('saved');
-        if (this.isNew()) {
+        if (this.isNew() && this.isTerm()) {
+          // a tag or category is one name: stay on a blank form so the next one can be typed at once, and say what was added
+          const added = Object.values(values).find((value) => !!value) ?? '';
+          this.load('new');
+          this.justAdded.set(added);
+        } else if (this.isNew()) {
           // the entity exists now: continue on its own screen (relations, delete) with the server-supplied form
           void this.router.navigate(['/admin', this.listSegment, form.entity.entityId], { replaceUrl: true });
         } else {

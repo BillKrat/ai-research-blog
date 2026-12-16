@@ -172,4 +172,75 @@ describe('AdminEntity', () => {
     host.onSave({ Title: 'Home' });
     http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/pages')).flush(saved);
   });
+
+  describe('the post editor and missing tags or categories', () => {
+    function postEditor(): { http: HttpTestingController; component: AdminEntity } {
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true), getCurrentNavigation: () => null } },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { collection: '/api/posts', title: 'Posts' } }, paramMap: new BehaviorSubject(convertToParamMap({ id: 'new' })).asObservable() } },
+        ],
+      });
+      const fixture = TestBed.createComponent(AdminEntity);
+      fixture.detectChanges();
+      return { http: TestBed.inject(HttpTestingController), component: fixture.componentInstance };
+    }
+
+    const adders = (c: AdminEntity) => (c as unknown as { adders(): Record<string, string> }).adders();
+
+    it('lets a person who holds the add right add tags and categories from the post form', () => {
+      const { http, component } = postEditor();
+      http.expectOne((r) => r.url.endsWith('/api/posts/new')).flush(blank);
+      http.expectOne((r) => r.url.endsWith('/api/auth/rights')).flush({ userName: 'x', rights: [{ name: 'taxonomy.add', description: '' }] });
+
+      expect(adders(component)).toEqual({ Tags: '/api/tags', Categories: '/api/categories' });
+    });
+
+    it('offers no add boxes to a person who holds neither right', () => {
+      const { http, component } = postEditor();
+      http.expectOne((r) => r.url.endsWith('/api/posts/new')).flush(blank);
+      http.expectOne((r) => r.url.endsWith('/api/auth/rights')).flush({ userName: 'x', rights: [{ name: 'posts.create', description: '' }] });
+
+      expect(adders(component)).toEqual({});
+    });
+
+    it('does not ask for rights on a collection that has no tags', () => {
+      const { http } = setup();
+      http.expectOne((r) => r.url.endsWith('/api/pages/new')).flush(blank);
+
+      http.expectNone((r) => r.url.endsWith('/api/auth/rights'));
+    });
+  });
+
+  describe('adding several tags in a row', () => {
+    function tagEditor(): { http: HttpTestingController; component: AdminEntity; navigate: ReturnType<typeof vi.fn>; fixture: ReturnType<typeof TestBed.createComponent<AdminEntity>> } {
+      const navigate = vi.fn().mockResolvedValue(true);
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: Router, useValue: { navigate, getCurrentNavigation: () => null } },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { collection: '/api/tags', title: 'Tags' } }, paramMap: new BehaviorSubject(convertToParamMap({ id: 'new' })).asObservable() } },
+        ],
+      });
+      const fixture = TestBed.createComponent(AdminEntity);
+      fixture.detectChanges();
+      return { http: TestBed.inject(HttpTestingController), component: fixture.componentInstance, navigate, fixture };
+    }
+
+    it('after a new tag is saved, stays on a blank new-tag form and says what was added, so the next tag can be typed at once', () => {
+      const { http, component, navigate, fixture } = tagEditor();
+      http.expectOne((r) => r.url.endsWith('/api/tags/new')).flush(blank);
+      (component as unknown as { onSave(v: Record<string, string | null>): void }).onSave({ Title: 'Signals' });
+      http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/tags')).flush(saved);
+
+      http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/tags/new')).flush(blank);
+      fixture.detectChanges();
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Added “Signals”');
+    });
+  });
 });

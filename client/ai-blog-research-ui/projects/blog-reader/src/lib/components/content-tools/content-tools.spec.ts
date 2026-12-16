@@ -10,7 +10,7 @@ import { ContentTools } from './content-tools';
  * A person with no right sees no toolbar at all, and an anonymous visitor makes no request.
  */
 describe('ContentTools', () => {
-  function render(kind: 'posts' | 'pages', signedIn: boolean, rights: string[] | null): { fixture: ComponentFixture<ContentTools>; labels: () => string[] } {
+  function render(kind: 'posts' | 'pages', signedIn: boolean, rights: string[] | null, reach: { canEdit: boolean; canDelete: boolean } = { canEdit: false, canDelete: false }): { fixture: ComponentFixture<ContentTools>; labels: () => string[] } {
     TestBed.configureTestingModule({
       imports: [ContentTools],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { isAuthenticated: () => signedIn } }],
@@ -24,6 +24,10 @@ describe('ContentTools', () => {
       http.expectNone((r) => r.url.endsWith('/api/auth/rights'));
     } else {
       http.expectOne((r) => r.url.endsWith('/api/auth/rights')).flush({ userName: 'x', rights: rights.map((name) => ({ name, description: '' })) });
+      const mayChange = rights.some((name) => name.startsWith('posts.edit.') || name.startsWith('posts.delete.'));
+      if (kind === 'posts' && mayChange) {
+        http.expectOne((r) => r.url.endsWith('/api/posts/by-slug/hello')).flush({ id: 'p1', ...reach });
+      }
     }
 
     fixture.detectChanges();
@@ -38,13 +42,19 @@ describe('ContentTools', () => {
   });
 
   it('shows all three for a person who may create, edit any and delete any post', () => {
-    const { labels } = render('posts', true, ['posts.create', 'posts.edit.any', 'posts.delete.any']);
+    const { labels } = render('posts', true, ['posts.create', 'posts.edit.any', 'posts.delete.any'], { canEdit: true, canDelete: true });
 
     expect(labels()).toEqual(['Add a post', 'Edit this post', 'Delete this post']);
   });
 
-  it('does not treat the right to edit only your own posts as the right to edit this one', () => {
-    const { labels } = render('posts', true, ['posts.edit.own', 'posts.delete.own']);
+  it('offers Edit and Delete on a post the author wrote, though they hold only the own rights', () => {
+    const { labels } = render('posts', true, ['posts.edit.own', 'posts.delete.own'], { canEdit: true, canDelete: true });
+
+    expect(labels()).toEqual(['Edit this post', 'Delete this post']);
+  });
+
+  it('offers nothing on another person\'s post to someone who holds only the own rights', () => {
+    const { labels } = render('posts', true, ['posts.edit.own', 'posts.delete.own'], { canEdit: false, canDelete: false });
 
     expect(labels()).toEqual([]);
   });

@@ -502,6 +502,94 @@ describe('EntityForm', () => {
     expect(emitted?.['Categories']).toBe('c1,c2');
   });
 
+  describe('adding a missing tag or category while writing', () => {
+    function postWithTags(): { fixture: ComponentFixture<EntityForm>; http: HttpTestingController; root: HTMLElement } {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+      const fixture = TestBed.createComponent(EntityForm);
+      applyModel(fixture, {
+        contractVersion: 1,
+        schema: {
+          schemaIri: 'urn:post',
+          fields: [
+            { name: 'Title', type: 'String', isRequired: true, label: 'Title', order: 1 },
+            { name: 'Tags', type: 'refs:urn:tag', isRequired: false, label: 'Tags', order: 2, refSchema: 'urn:tag' },
+          ],
+        },
+        entity: { entityId: 'p1', values: { Title: 'Post', Tags: 't1' }, display: {} },
+        lookups: { Tags: '/api/lookups?schema=urn%3Atag' },
+      });
+      fixture.componentRef.setInput('adders', { Tags: '/api/tags' });
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne((r) => r.url.includes('/api/lookups')).flush([{ id: 't1', text: 'Angular' }]);
+      fixture.detectChanges();
+      return { fixture, http, root: fixture.nativeElement as HTMLElement };
+    }
+
+    function type(root: HTMLElement, text: string): void {
+      const box = root.querySelector('.entity-form__adder input') as HTMLInputElement;
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+    }
+
+    it('creates the new tag, offers it as a choice and ticks it, without leaving the form', () => {
+      const { fixture, http, root } = postWithTags();
+      let emitted: Record<string, string | null> | undefined;
+      fixture.componentInstance.save.subscribe((values) => (emitted = values));
+
+      type(root, '  Signals ');
+      fixture.detectChanges();
+      (root.querySelector('.entity-form__adder button') as HTMLButtonElement).click();
+      const request = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/tags'));
+      expect(request.request.body.values).toEqual({ Name: 'Signals' });
+      request.flush({ schema: { schemaIri: 'urn:tag', fields: [] }, entity: { entityId: 't2', values: { Name: 'Signals' } } });
+      fixture.detectChanges();
+
+      const boxes = Array.from(root.querySelectorAll('.entity-form__choices input[type=checkbox]')) as HTMLInputElement[];
+      expect(boxes.map((b) => b.checked)).toEqual([true, true]);
+      expect((root.querySelector('.entity-form__adder input') as HTMLInputElement).value).toBe('');
+      fixture.componentInstance.submit();
+      expect(emitted?.['Tags']).toBe('t1,t2');
+    });
+
+    it('ticks an existing tag of the same name instead of creating a duplicate', () => {
+      const { fixture, http, root } = postWithTags();
+
+      type(root, 'angular');
+      (root.querySelector('.entity-form__adder button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      http.expectNone((r) => r.method === 'POST');
+      expect(fixture.componentInstance.form.value['Tags']).toBe('t1');
+    });
+
+    it('shows why the add failed and keeps the text', () => {
+      const { fixture, http, root } = postWithTags();
+
+      type(root, 'Forbidden');
+      (root.querySelector('.entity-form__adder button') as HTMLButtonElement).click();
+      http.expectOne((r) => r.method === 'POST').flush('no', { status: 403, statusText: 'Forbidden' });
+      fixture.detectChanges();
+
+      expect(root.querySelector('.entity-form__adder [role=alert]')).not.toBeNull();
+      expect((root.querySelector('.entity-form__adder input') as HTMLInputElement).value).toBe('Forbidden');
+    });
+
+    it('offers no add box on a form that was given no adders', () => {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+      const fixture = TestBed.createComponent(EntityForm);
+      applyModel(fixture, {
+        contractVersion: 1,
+        schema: { schemaIri: 'urn:post', fields: [{ name: 'Tags', type: 'refs:urn:tag', isRequired: false, label: 'Tags', order: 1, refSchema: 'urn:tag' }] },
+        entity: { entityId: 'p1', values: {}, display: {} },
+        lookups: { Tags: '/api/lookups?schema=urn%3Atag' },
+      });
+      fixture.detectChanges();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('.entity-form__adder')).toBeNull();
+    });
+  });
+
   describe('choices and remembered defaults', () => {
     const iri = 'https://schema.global-webnet.com/collaboration/CollaborationItem';
 

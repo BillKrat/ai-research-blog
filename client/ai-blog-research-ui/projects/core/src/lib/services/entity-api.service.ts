@@ -87,8 +87,8 @@ export class EntityApiService {
   }
 
   /** The id of the entry with this slug in a collection that has one (posts, pages): lets the public reader link to the admin screens. */
-  idBySlug(collectionPath: string, slug: string): Observable<{ id: string }> {
-    return this.http.get<{ id: string }>(`${this.apiUrl}${collectionPath}/by-slug/${encodeURIComponent(slug)}`);
+  idBySlug(collectionPath: string, slug: string): Observable<{ id: string; canEdit?: boolean; canDelete?: boolean }> {
+    return this.http.get<{ id: string; canEdit?: boolean; canDelete?: boolean }>(`${this.apiUrl}${collectionPath}/by-slug/${encodeURIComponent(slug)}`);
   }
 
   /** Runs a server-offered action on an entity (publish, unpublish): a POST to the link the server supplied. */

@@ -72,7 +72,11 @@
       <ng-container [ngTemplateOutlet]="actionBar" [ngTemplateOutletContext]="{ $implicit: true }" />
     </adv-page-header>
 
-    <adv-entity-form #entityForm [model]="form" (save)="onSave($event)">
+    @if (justAdded(); as name) {
+      <p class="admin-entity__status" role="status">Added “{{ name }}”. Type the next one, or go back to the list.</p>
+    }
+
+    <adv-entity-form #entityForm [model]="form" [adders]="adders()" (save)="onSave($event)">
       <div formToolbar class="admin-entity__top">
 
       @if (oneTimeLogin(); as login) {

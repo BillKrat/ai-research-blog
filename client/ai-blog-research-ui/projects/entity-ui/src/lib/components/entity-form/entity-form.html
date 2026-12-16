@@ -50,6 +50,22 @@
             } @empty {
               <span class="entity-form__hint">None to choose from yet.</span>
             }
+            @if (adders[field.name] && field.isReadOnly !== true) {
+              <span class="entity-form__adder">
+                <input
+                  type="text"
+                  [value]="adding()[field.name] ?? ''"
+                  (input)="typeNew(field.name, $any($event.target).value)"
+                  (keydown.enter)="$event.preventDefault(); addChoice(field)"
+                  [attr.aria-label]="'Add to ' + labelOf(field)"
+                  [placeholder]="'Add to ' + labelOf(field)"
+                />
+                <button type="button" (click)="addChoice(field)" [attr.aria-label]="'Add to ' + labelOf(field) + ' (adds and ticks it)'">Add</button>
+                @if (addErrors()[field.name]; as why) {
+                  <span role="alert" class="entity-form__error">{{ why }}</span>
+                }
+              </span>
+            }
           </fieldset>
         }
         @case ('markdown') {
