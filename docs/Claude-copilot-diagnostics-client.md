@@ -11,12 +11,12 @@ Approved for beta by the human (item 1 of [Copilot's handoff](Copilot-handoff-20
 
 ## What the human does (the secret is yours; I never see it)
 
-On the Mac, in one go (the generated value goes to the clipboard, never the screen):
+The workspace is reached through Remote Desktop to the Mac mini's Windows VM, so the steps start on Windows. Order matters: `-FromClipboard` clears the clipboard, so it goes last.
 
-1. Generate and copy: `openssl rand -base64 33 | pbcopy`
-2. Keychain, hidden prompt, paste the value: `security add-generic-password -a adventures -s adventures/m2m/copilot-diagnostics/copilot-diagnostics -w`
-3. SmarterASP panel, API site, environment secrets: add `ClientSecret__CopilotDiagnostics` = paste the same value; restart the API site. (Do this after the branch with this client is merged and the API deployed; before that the secret has nothing to unlock.)
-4. Clear the clipboard: `pbcopy < /dev/null`
+1. Generate into the clipboard (PowerShell, from `M:\Dev\repos`): `$b = New-Object byte[] 33; [Security.Cryptography.RandomNumberGenerator]::Fill($b); [Convert]::ToBase64String($b) | Set-Clipboard`
+2. SmarterASP panel, API site, environment secrets: add `ClientSecret__CopilotDiagnostics` = paste the value; restart the API site. Do this after the branch with this client is merged and the API deployed.
+3. Only if Copilot's helper runs on the Mac (macOS only, hidden prompt, paste): `security add-generic-password -a adventures -s adventures/m2m/copilot-diagnostics/copilot-diagnostics -w`. If the clipboard is not shared with the VM, generate on the Mac instead (`openssl rand -base64 33 | pbcopy`) and use that value in step 2; one value must match everywhere.
+4. Windows vault, last (it clears the clipboard): `.\docs\Claude-secret.ps1 set m2m/copilot-diagnostics/copilot-diagnostics -FromClipboard`. With it, Claude can prove the client live without seeing the value.
 
 ## Proof
 
