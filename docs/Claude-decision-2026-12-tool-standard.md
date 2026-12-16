@@ -34,6 +34,8 @@ This is a published, licensed standard, not a public-domain one: Microsoft holds
 4. Delete `IAppTool` and `AppTool`; update the manifest, the inventory doc and the contract tests; deploy and run `Claude-verify.ps1`.
 5. Corpus tools join as one adapter in Foundation, only after Copilot's corpus-cli change lands and with the MIT notice for its code.
 
+Update 2026-12-15: stages 1 and 2 are built; `IAppTool` was deleted in stage 2 (every caller moved together), so stage 4 reduces to the manifest doc, the inventory and the deploy check.
+
 ## Isolation (human requirement)
 
 corpus-cli is an MIT project written by Copilot with its own context; nothing from Foundation or this app enters it, and its guardrails keep that clean-room rule. Claude is the reviewer with the overall context and carries the separation: the handoff for corpus-cli cites only Microsoft's package and the MCP SDK. Foundation may take MIT code from corpus-cli (permitted, notice kept); the reverse is not done.
