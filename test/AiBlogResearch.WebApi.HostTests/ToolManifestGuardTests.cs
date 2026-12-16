@@ -29,7 +29,11 @@ public sealed class ToolManifestGuardTests : IClassFixture<WebApplicationFactory
         });
     }
 
-    private IReadOnlyList<IAppTool> Tools => _factory.Services.GetRequiredService<ToolCatalog>().All;
+    private IReadOnlyList<Microsoft.Extensions.AI.AIFunction> Tools => _factory.Services.GetRequiredService<ToolCatalog>().All;
+
+    private static string PathOf(Microsoft.Extensions.AI.AIFunction tool) => (string)tool.AdditionalProperties[Adventures.Tools.ToolKeys.HttpPath]!;
+
+    private static string MethodOf(Microsoft.Extensions.AI.AIFunction tool) => (string)tool.AdditionalProperties[Adventures.Tools.ToolKeys.HttpMethod]!;
 
     private IReadOnlyList<RouteEndpoint> Endpoints =>
         _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
@@ -45,9 +49,9 @@ public sealed class ToolManifestGuardTests : IClassFixture<WebApplicationFactory
     public void Every_tool_maps_to_a_real_route_with_its_method()
     {
         var missing = Tools
-            .Where(tool => !Endpoints.Any(e => string.Equals(e.RoutePattern.RawText?.TrimStart('/'), tool.PathTemplate, StringComparison.OrdinalIgnoreCase)
-                && (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains(tool.Method, StringComparer.OrdinalIgnoreCase) ?? false)))
-            .Select(tool => $"{tool.Name}: {tool.Method} {tool.PathTemplate}")
+            .Where(tool => !Endpoints.Any(e => string.Equals(e.RoutePattern.RawText?.TrimStart('/'), PathOf(tool), StringComparison.OrdinalIgnoreCase)
+                && (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains(MethodOf(tool), StringComparer.OrdinalIgnoreCase) ?? false)))
+            .Select(tool => $"{tool.Name}: {MethodOf(tool)} {PathOf(tool)}")
             .ToList();
 
         Assert.True(missing.Count == 0, "No such route: " + string.Join("; ", missing));
@@ -59,12 +63,12 @@ public sealed class ToolManifestGuardTests : IClassFixture<WebApplicationFactory
         var wrong = new List<string>();
         foreach (var tool in Tools)
         {
-            var endpoint = Endpoints.First(e => string.Equals(e.RoutePattern.RawText?.TrimStart('/'), tool.PathTemplate, StringComparison.OrdinalIgnoreCase)
-                && (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains(tool.Method, StringComparer.OrdinalIgnoreCase) ?? false));
+            var endpoint = Endpoints.First(e => string.Equals(e.RoutePattern.RawText?.TrimStart('/'), PathOf(tool), StringComparison.OrdinalIgnoreCase)
+                && (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains(MethodOf(tool), StringComparer.OrdinalIgnoreCase) ?? false));
             var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(a => a.Policy);
-            if (!policies.Contains("Scope:" + tool.RequiredScope))
+            if (!policies.Contains("Scope:" + Adventures.Tools.ToolFunctionExtensions.RequiredScope(tool)))
             {
-                wrong.Add($"{tool.Name} needs Scope:{tool.RequiredScope}");
+                wrong.Add($"{tool.Name} needs Scope:{Adventures.Tools.ToolFunctionExtensions.RequiredScope(tool)}");
             }
         }
 

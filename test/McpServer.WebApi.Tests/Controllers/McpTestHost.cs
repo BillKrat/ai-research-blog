@@ -44,7 +44,7 @@ public sealed class McpTestHost : IClassFixture<McpTestHost.TestApp>
         public string? LastBody { get; private set; }
 
         /// <summary>What GET /api/tools offers before the token's scopes are applied: by default the real declarations of the three feature libraries.</summary>
-        public Func<IReadOnlyList<Adventures.Tools.IAppTool>> Manifest { get; set; } = () =>
+        public Func<IReadOnlyList<Microsoft.Extensions.AI.AIFunction>> Manifest { get; set; } = () =>
             [.. Adventures.Diagnostics.WebApi.DiagnosticsTools.All, .. Adventures.Blog.WebApi.AuthoringTools.All, .. Adventures.Collaboration.WebApi.CollaborationAuthoringTools.All];
 
         /// <summary>When set, the manifest request fails like an unreachable API.</summary>
@@ -69,14 +69,14 @@ public sealed class McpTestHost : IClassFixture<McpTestHost.TestApp>
 
             // Like the real endpoint: only the tools the token's scopes allow.
             var scopes = TokenScopes(request.Headers.Authorization?.Parameter);
-            var tools = Manifest().Where(t => scopes.Contains(t.RequiredScope)).Select(t => new
+            var tools = Manifest().Where(t => scopes.Contains(Adventures.Tools.ToolFunctionExtensions.RequiredScope(t))).Select(t => new
             {
                 name = t.Name,
                 description = t.Description,
-                inputSchema = System.Text.Json.JsonDocument.Parse(t.InputSchema).RootElement,
-                requiredScope = t.RequiredScope,
-                method = t.Method,
-                path = t.PathTemplate,
+                inputSchema = t.JsonSchema,
+                requiredScope = Adventures.Tools.ToolFunctionExtensions.RequiredScope(t),
+                method = (string)t.AdditionalProperties[Adventures.Tools.ToolKeys.HttpMethod]!,
+                path = (string)t.AdditionalProperties[Adventures.Tools.ToolKeys.HttpPath]!,
             });
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(tools), System.Text.Encoding.UTF8, "application/json") };
         }
