@@ -5,7 +5,7 @@ Approved for beta by the human (item 1 of [Copilot's handoff](Copilot-handoff-20
 ## What it is
 
 - **Client:** `copilot-diagnostics`, scope `mcp.diagnostics.read` only, appended last in `M2MClients` (no positional secret name shifts). A test (`MachineClientsTests`) pins that every `copilot-*` client holds nothing beyond `content.draft` or `mcp.diagnostics.read`: Copilot can draft and read diagnostics, never publish, approve, read the legacy database or change triage.
-- **Secret:** `ClientSecret__CopilotDiagnostics` (named from the client id by the shared rule). With no secret set the client is inactive: the token request answers HTTP 400.
+- **Secret:** `ClientSecret__CopilotDiagnostics` (named from the client id by the shared rule). With no secret set the client is inactive: a token request is refused (HTTP 401 with a wrong secret, 400 with none).
 - **No author mapping**: the diagnostics tools write nothing, so `Authoring:ClientAuthors` is unchanged.
 - **Helper:** `docs/Copilot-author.py` is Copilot's file and hard-codes `copilot-author`. Copilot adds its own `--client` option (or a diagnostics script) in its own material; Claude does not edit it (rule 2).
 
@@ -20,7 +20,7 @@ The workspace is reached through Remote Desktop to the Mac mini's Windows VM, so
 
 ## Proof
 
-- Before the secret is set, a token request for `copilot-diagnostics` answers 400 (inactive). Claude checks this after the deploy without any secret.
+- Before the secret is set, a token request for `copilot-diagnostics` is refused (HTTP 401; checked live 2026-12-15 after the deploy, for `mcp.diagnostics.read` and for `content.draft`).
 - After step 3: Copilot's helper connects as `copilot-diagnostics`, lists the four diagnostics tools (`recent_exceptions`, `get_exception`, `exception_signatures`, `diagnose_request`) and nothing else, and a call to `content`-scope tools such as `create_draft_post` is refused.
 
 ## Rotation
