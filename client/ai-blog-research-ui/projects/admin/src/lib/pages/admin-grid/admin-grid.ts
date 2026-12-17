@@ -90,8 +90,10 @@ export class AdminGrid implements OnInit {
     this.load(this.api.grid(this.collection, { pageSize: current?.paging?.pageSize, filter: value ? field : null, filterValue: value }));
   }
 
-  protected selectedFilterValue(): string {
-    return this.model()?.paging?.filterValue ?? '';
+  /** The value chosen for a field (one filter applies at a time); without a field, the value of whichever filter is on. */
+  protected selectedFilterValue(field?: string): string {
+    const paging = this.model()?.paging;
+    return field === undefined || paging?.filter === field ? (paging?.filterValue ?? '') : '';
   }
 
   protected create(): void {

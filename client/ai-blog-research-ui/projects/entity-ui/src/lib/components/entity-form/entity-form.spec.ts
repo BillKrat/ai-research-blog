@@ -676,3 +676,56 @@ describe('EntityForm', () => {
     });
   });
 });
+
+describe('EntityForm copy button for the id', () => {
+  const id = '3f2b6c1e-0000-4000-8000-000000000001';
+  const withId = (entityId: string, value: string): EntityFormModel => ({
+    schema: {
+      schemaIri: 'x',
+      fields: [
+        { name: 'Id', type: 'Guid', isRequired: false },
+        { name: 'Title', type: 'String', isRequired: true },
+      ],
+    },
+    entity: { entityId, values: { Id: value, Title: 'A' } },
+  });
+
+  function render(model: EntityFormModel) {
+    TestBed.configureTestingModule({ imports: [EntityForm] });
+    const fixture = TestBed.createComponent(EntityForm);
+    applyModel(fixture, model);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('copies the id to the clipboard and says so', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: '', clipboard: { writeText } });
+    const { fixture, el } = render(withId(id, id));
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Copy"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(writeText).toHaveBeenCalledWith(id);
+    expect(el.querySelector('button[aria-label="Copied"]')).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('copies the entity id when the Id field itself is empty', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: '', clipboard: { writeText } });
+    const { el } = render(withId(id, ''));
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Copy"]')!.click();
+
+    expect(writeText).toHaveBeenCalledWith(id);
+    vi.unstubAllGlobals();
+  });
+
+  it('is not a submit button, and is not offered on a new item', () => {
+    expect(render(withId(id, id)).el.querySelector('button[aria-label="Copy"]')!.getAttribute('type')).toBe('button');
+    TestBed.resetTestingModule();
+    expect(render(withId('', '')).el.querySelector('button[aria-label="Copy"]')).toBeNull();
+  });
+});

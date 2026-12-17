@@ -214,6 +214,43 @@ describe('AdminEntity', () => {
     });
   });
 
+  describe('the collaboration editor and missing tags', () => {
+    function editor(collection: string, rights: string[] | null) {
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true), getCurrentNavigation: () => null } },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { collection, title: 'x' } }, paramMap: new BehaviorSubject(convertToParamMap({ id: 'new' })).asObservable() } },
+        ],
+      });
+      const fixture = TestBed.createComponent(AdminEntity);
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne((r) => r.url.endsWith(`${collection}/new`)).flush(blank);
+      if (rights) {
+        http.expectOne((r) => r.url.endsWith('/api/auth/rights')).flush({ userName: 'x', rights: rights.map((name) => ({ name, description: '' })) });
+      }
+      return { http, fixture, component: fixture.componentInstance as unknown as { adders(): Record<string, string>; onSave(v: Record<string, string | null>): void } };
+    }
+
+    it('lets a person who may write collaboration add a collaboration tag from the item', () => {
+      expect(editor('/api/collaboration', ['collaboration.write']).component.adders()).toEqual({ Tags: '/api/collaboration-tags' });
+    });
+
+    it('does not offer it for the blog tag right, which is about another list', () => {
+      expect(editor('/api/collaboration', ['taxonomy.add']).component.adders()).toEqual({});
+    });
+
+    it('stays on a blank form after adding a tag on the collaboration Tags screen', () => {
+      const { http, component } = editor('/api/collaboration-tags', null);
+      component.onSave({ Name: 'Beta' });
+      http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/collaboration-tags')).flush(saved);
+
+      http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/collaboration-tags/new')).flush(blank);
+    });
+  });
+
   describe('adding several tags in a row', () => {
     function tagEditor(): { http: HttpTestingController; component: AdminEntity; navigate: ReturnType<typeof vi.fn>; fixture: ReturnType<typeof TestBed.createComponent<AdminEntity>> } {
       const navigate = vi.fn().mockResolvedValue(true);

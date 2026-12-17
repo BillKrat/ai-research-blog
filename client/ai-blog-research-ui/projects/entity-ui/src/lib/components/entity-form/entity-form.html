@@ -119,6 +119,11 @@
           <mat-form-field appearance="outline">
             <mat-label>{{ labelOf(field) }}</mat-label>
             <input matInput [type]="kindOf(field)" [formControlName]="field.name" [required]="field.isRequired" />
+            @if (copyableId(field); as id) {
+              <button mat-icon-button matSuffix type="button" (click)="copyId(id)" [matTooltip]="(idCopied() ? 'copied' : 'copy') | label" [attr.aria-label]="(idCopied() ? 'copied' : 'copy') | label">
+                <mat-icon>{{ idCopied() ? 'check' : 'content_copy' }}</mat-icon>
+              </button>
+            }
           </mat-form-field>
         }
       }

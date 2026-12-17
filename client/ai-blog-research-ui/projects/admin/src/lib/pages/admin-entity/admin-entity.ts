@@ -54,7 +54,9 @@ export class AdminEntity implements OnInit {
     this.title.set(this.route.snapshot.data['title'] as string);
     this.listSegment = this.collection.split('/').pop() ?? '';
     if (this.collection === '/api/posts') {
-      this.offerToAddTaxonomy();
+      this.offerToAdd(['taxonomy.add', 'taxonomy.manage'], { Tags: '/api/tags', Categories: '/api/categories' });
+    } else if (this.collection === '/api/collaboration') {
+      this.offerToAdd(['collaboration.write'], { Tags: '/api/collaboration-tags' });
     }
 
     // Angular keeps this component alive when only the id changes (new -> the created entity), so load on every id, not once:
@@ -68,16 +70,17 @@ export class AdminEntity implements OnInit {
   protected readonly justAdded = signal('');
 
   private isTerm(): boolean {
-    return this.collection === '/api/tags' || this.collection === '/api/categories';
+    return this.collection === '/api/tags' || this.collection === '/api/categories' || this.collection === '/api/collaboration-tags';
   }
 
 
-  private offerToAddTaxonomy(): void {
+  /** Shows the add boxes to a person who holds one of the rights that creating the entry takes. */
+  private offerToAdd(anyOf: string[], links: Record<string, string>): void {
     this.profile.getMyRights().subscribe({
       next: (mine) => {
         const names = new Set(mine.rights.map((right) => right.name));
-        if (names.has('taxonomy.add') || names.has('taxonomy.manage')) {
-          this.adders.set({ Tags: '/api/tags', Categories: '/api/categories' });
+        if (names.has('*') || anyOf.some((right) => names.has(right))) {
+          this.adders.set(links);
         }
       },
       error: () => this.adders.set({}),

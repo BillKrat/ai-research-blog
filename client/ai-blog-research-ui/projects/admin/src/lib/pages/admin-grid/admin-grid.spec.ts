@@ -50,6 +50,40 @@ describe('AdminGrid filter', () => {
   });
 });
 
+describe('AdminGrid with more than one filter', () => {
+  it('shows the chosen value only in the dropdown it belongs to', () => {
+    TestBed.configureTestingModule({
+      imports: [AdminGrid],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { collection: '/api/collaboration', title: 'Collaboration' } } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminGrid);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.match((r) => r.url.endsWith('/api/collaboration')).forEach((call) =>
+      call.flush({
+        schema: { schemaIri: 'x', fields: [] },
+        rows: [],
+        paging: { page: 1, pageSize: 25, totalCount: 0, totalPages: 1, sort: null, descending: false, filter: 'Tags', filterValue: 'Developer' },
+        filters: [
+          { field: 'Kind', label: 'Kind', choices: ['Developer', 'Research'] },
+          { field: 'Tags', label: 'Tags', choices: ['Beta', 'Developer'] },
+        ],
+        links: { self: '/api/collaboration', rows: {} },
+      }),
+    );
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector<HTMLSelectElement>('select[aria-label="Filter by Kind"]')!.value).toBe('');
+    expect(el.querySelector<HTMLSelectElement>('select[aria-label="Filter by Tags"]')!.value).toBe('Developer');
+  });
+});
+
 describe('AdminGrid everyone toggle', () => {
   function setup(platform: boolean, collection: string) {
     TestBed.configureTestingModule({

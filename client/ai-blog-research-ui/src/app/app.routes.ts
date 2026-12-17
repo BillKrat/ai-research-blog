@@ -80,6 +80,7 @@ export const routes: Routes = [
       ...adminCollection('roles', '/api/roles', 'Roles'),
       ...adminCollection('posts', '/api/posts', 'Posts'),
       ...adminCollection('collaboration', '/api/collaboration', 'Collaboration'),
+      ...adminCollection('collaboration-tags', '/api/collaboration-tags', 'Collaboration tags'),
       ...adminCollection('pages', '/api/pages', 'Pages'),
       ...adminCollection('categories', '/api/categories', 'Categories'),
       { path: 'tags', loadComponent: () => import('@adventures/admin').then((m) => m.AdminTags) },

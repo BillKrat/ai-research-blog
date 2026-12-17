@@ -4,9 +4,9 @@
       <label class="admin-grid__filter">
         <span>{{ filter.label }}</span>
         <select [attr.aria-label]="'Filter by ' + filter.label" (change)="onFilter(filter.field, $any($event.target).value)">
-          <option value="" [selected]="selectedFilterValue() === ''">All</option>
+          <option value="" [selected]="selectedFilterValue(filter.field) === ''">All</option>
           @for (choice of filter.choices; track choice) {
-            <option [value]="choice" [selected]="selectedFilterValue() === choice">{{ choice }}</option>
+            <option [value]="choice" [selected]="selectedFilterValue(filter.field) === choice">{{ choice }}</option>
           }
         </select>
       </label>

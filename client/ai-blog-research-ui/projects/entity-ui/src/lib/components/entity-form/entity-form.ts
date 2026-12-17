@@ -4,6 +4,7 @@ import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup } from '@angu
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
 import { Busy } from '../busy/busy';
 import { VisualEditor } from '../visual-editor/visual-editor';
 import { MarkdownContent } from '../markdown-content/markdown-content';
@@ -30,7 +31,7 @@ export type ControlKind = 'text' | 'date' | 'number' | 'checkbox' | 'ref' | 'ref
  */
 @Component({
   selector: 'adv-entity-form',
-  imports: [Busy, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, VisualEditor, HtmlEditor, MarkdownContent, MatIconModule, MatTooltipModule, LabelPipe],
+  imports: [Busy, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, VisualEditor, HtmlEditor, MarkdownContent, MatIconModule, MatTooltipModule, LabelPipe],
   templateUrl: './entity-form.html',
   styleUrl: './entity-form.scss',
 })
@@ -60,6 +61,7 @@ export class EntityForm implements OnChanges {
     if (changes['model']) {
       this.rebuildForm();
       this.loadOptions();
+      this.idCopied.set(false);
     }
   }
 
@@ -96,6 +98,26 @@ export class EntityForm implements OnChanges {
         return 'html';
       default:
         return 'text';
+    }
+  }
+
+  protected readonly idCopied = signal(false);
+
+  /** The id a saved entry can be copied by (to paste into a conversation or a session with an AI); null for any other field and for a new entry. */
+  protected copyableId(field: EntityFieldSchema): string | null {
+    if (field.name !== 'Id' || field.type.toLowerCase() !== 'guid' || !this.model.entity.entityId) {
+      return null;
+    }
+
+    return this.model.entity.values[field.name] || this.model.entity.entityId;
+  }
+
+  protected async copyId(id: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(id);
+      this.idCopied.set(true);
+    } catch {
+      this.idCopied.set(false);
     }
   }
 
