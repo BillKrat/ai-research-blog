@@ -166,7 +166,7 @@ describe('EntityForm', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Currently: Article');
   });
 
-  it('opens a Markdown field in the Editor, with one switch to the Markdown text and no Preview or image buttons', async () => {
+  it('opens a Markdown field in the Editor, with one switch to the Markdown text and no image buttons', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideMarkdown()] });
     const fixture = TestBed.createComponent(EntityForm);
     applyModel(fixture, pageModel());
@@ -187,7 +187,7 @@ describe('EntityForm', () => {
     fixture.detectChanges();
 
     expect(root.querySelector('textarea[aria-label="Content"]')).not.toBeNull();
-    expect(buttons()).toEqual(['Editor']);
+    expect(buttons()).toEqual(['Preview']);
   });
 
   describe('document (HTML) editor', () => {
@@ -387,7 +387,7 @@ describe('EntityForm', () => {
       return { fixture, root, click };
     }
 
-    it('shows the field formatted in the Editor from the start, and Markdown and Editor switch between the views', async () => {
+    it('shows the field formatted in the Editor from the start, and the switch goes Editor, Markdown, Preview, Editor', async () => {
       const { root, click } = await openPage();
 
       expect(root.querySelector('adv-visual-editor .ProseMirror h1')?.textContent).toBe('Hello');
@@ -398,6 +398,13 @@ describe('EntityForm', () => {
 
       expect(root.querySelector('adv-visual-editor')).toBeNull();
       expect(root.querySelector('textarea[aria-label="Content"]')).not.toBeNull();
+
+      await click('Preview');
+
+      expect(root.querySelector('.entity-form__preview adv-markdown-content')).not.toBeNull();
+      expect(root.querySelector('adv-visual-editor')).toBeNull();
+      expect(root.querySelector('textarea[aria-label="Content"]')).toBeNull();
+      expect(root.querySelector('.entity-form__rich-note')).toBeNull();
 
       await click('Editor');
 
@@ -439,6 +446,7 @@ describe('EntityForm', () => {
 
       type(root, '# Plain now');
       fixture.detectChanges();
+      await click('Preview');
       await click('Editor');
 
       expect(root.querySelector('adv-visual-editor')).not.toBeNull();

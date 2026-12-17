@@ -181,7 +181,7 @@ export class EntityForm implements OnChanges {
 
   /**
    * What each rich field shows: the visual editor (what most people expect), the source text in the format the item has (Markdown or HTML; the format
-   * itself never changes), or, for Markdown the Editor cannot keep, a read-only preview.
+   * itself never changes), or, for Markdown, a read-only preview as the site renders it (diagrams included).
    */
   protected readonly views = signal<Record<string, RichView>>({});
 
@@ -194,13 +194,21 @@ export class EntityForm implements OnChanges {
     return this.kindOf(field) !== 'markdown' || visualEditorKeeps(this.textOf(field));
   }
 
-  /** Where the switch leads: from the source to the Editor (or the preview), from either of those to the source. */
+  /**
+   * Where the switch leads. HTML toggles between its editor and its source. Markdown goes Editor, Markdown, Preview and round again, leaving
+   * out the Editor while the text holds something it cannot keep.
+   */
   private nextView(field: EntityFieldSchema): RichView {
-    if (this.viewOf(field) !== 'source') {
+    const view = this.viewOf(field);
+    if (view === 'editor') {
       return 'source';
     }
 
-    return this.keeps(field) ? 'editor' : 'preview';
+    if (view === 'source') {
+      return this.kindOf(field) === 'markdown' ? 'preview' : 'editor';
+    }
+
+    return this.keeps(field) ? 'editor' : 'source';
   }
 
   /** The words on the switch: what it leads to, the source being named by its format. */
