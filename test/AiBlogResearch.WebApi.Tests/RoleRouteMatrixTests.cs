@@ -85,10 +85,10 @@ public sealed class RoleRouteMatrixTests
     [Fact]
     public void ABetaTesterReachesCollaborationAndNothingElse()
     {
-        // every right-guarded admin controller they can open: the collaboration items (their conversation comments are guarded per action by collaboration.write)
+        // every right-guarded admin controller they can open: the collaboration items and their tags (their conversation comments are guarded per action by collaboration.write)
         // Dashboard and Lookups open on admin.access but filter inside by rights (Adventures.Blog.WebApi.Tests/DashboardRightsTests, Adventures.Identity.WebApi.Tests/LookupsRightsTests): a beta tester sees no counts and no choices.
         string[] filteredInside = ["DashboardController", "LookupsController"];
-        Assert.Equal([nameof(CollaborationController)], Reachable("Beta tester").Except(filteredInside).Order());
+        Assert.Equal([nameof(CollaborationController), nameof(CollaborationTagsController)], Reachable("Beta tester").Except(filteredInside).Order());
     }
 
     [Fact]

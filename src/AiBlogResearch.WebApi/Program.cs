@@ -12,7 +12,7 @@ await ApiHost.RunAsync(args, new ApiHostOptions
     HostAssembly = typeof(Program).Assembly,
     AssemblyPrefix = "AiBlogResearch",
     Seeds = [.. DiagnosticsSeeds.All, .. IdentitySeeds.All, .. BlogSeeds.All, .. Adventures.Blog.Legacy.LegacySeeds.All, .. CollaborationSeeds.All, .. PluginSeeds.All],
-    RequiredSchemas = [CollaborationConstants.SchemaIri, PluginConstants.SchemaIri, PluginConstants.SettingSchemaIri, WidgetConstants.SchemaIri, BlogConstants.Content.VisitorCommentSchemaIri],
+    RequiredSchemas = [CollaborationConstants.SchemaIri, CollaborationConstants.TagSchemaIri, PluginConstants.SchemaIri, PluginConstants.SettingSchemaIri, WidgetConstants.SchemaIri, BlogConstants.Content.VisitorCommentSchemaIri],
     AddServiceDefaults = builder => builder.AddServiceDefaults(),
     MapDefaultEndpoints = app => app.MapDefaultEndpoints(),
 });

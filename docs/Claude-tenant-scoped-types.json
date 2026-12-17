@@ -1,6 +1,7 @@
 [
   { "baseIri": "https://global-webnet.com/id/category/", "graph": "https://global-webnet.com/graph/content" },
   { "baseIri": "https://global-webnet.com/id/collaboration/", "graph": "https://global-webnet.com/graph/collaboration" },
+  { "baseIri": "https://global-webnet.com/id/collaboration-tag/", "graph": "https://global-webnet.com/graph/collaboration" },
   { "baseIri": "https://global-webnet.com/id/comment/", "graph": "https://global-webnet.com/graph/content" },
   { "baseIri": "https://global-webnet.com/id/page/", "graph": "https://global-webnet.com/graph/content" },
   { "baseIri": "https://global-webnet.com/id/plugin/", "graph": "https://global-webnet.com/graph/collaboration" },

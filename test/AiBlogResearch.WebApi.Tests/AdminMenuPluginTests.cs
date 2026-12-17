@@ -59,7 +59,7 @@ public class AdminMenuPluginTests
             [
                 "Dashboard: dashboard",
                 "Content: posts, comments, pages, categories, tags",
-                "Collaboration: collaboration, decisions",
+                "Collaboration: collaboration, decisions, collaboration-tags",
                 "Custom: plugins, widgets, languages",
                 "Users: profile, roles, users",
                 "Settings: settings, mail",
