@@ -1,30 +1,12 @@
 # ai-research-blog
 
-**An AI starter kit for developers, and a complete blog built on it.** The mission is to give every
-developer a working foundation for building with AI, so that one person can run something with the
-potential to succeed for less than $35 a month, without depending on expensive identity, data or AI
-service providers.
+**A working blog that a person and an AI run together.** Write and publish posts, run several sites from
+one install, extend it with plug-ins and widgets, and let an AI client draft, diagnose and collaborate
+through a built-in MCP server, while publishing and deciding stay with you. It is fully functional and
+in daily use.
 
-> **What the money buys, and from whom.** We do not provide hosting or AI services. The figures are
-> what the other parties charge: shared Windows hosting from [SmarterASP.NET](https://www.smarterasp.net)
-> (about $38 per quarter on the plan this project runs on, billed by SmarterASP.NET) and an AI
-> subscription from the AI provider of your choice (about $20 a month). You can run the whole
-> application, including its free HTTPS, on that one hosting plan.
-
-- **The kit is the `Adventures.*` libraries** in
-  [Adventures.Foundation](https://github.com/BillKrat/Adventures.Foundation): self-hosted security (JWT
-  and machine-to-machine sign-in, no external identity provider), a tenant-scoped data store,
-  identity and login, a dynamic entity model, a plug-in and widget seam, a tool manifest, and request
-  hardening.
-- **This repository is the worked example.** One complete blog application (Angular client, ASP.NET
-  Core API, a separate MCP server, Aspire for local composition) that shows how the libraries fit
-  together and uses every feature the kit offers today.
-- **Scope.** The public work is deliberately one complete, working blog, not a platform. Use it to
-  learn from, to start your own, and to run your own site.
-
-It is also an early-stage replacement for [AdventuresOnTheEdge.net](https://AdventuresOnTheEdge.net),
-currently powered by a legacy forked project [BlogEngine.NET](https://github.com/BillKrat/BlogAI).
-[AGENTS.md](AGENTS.md) is the AI context index for this repository (state, per-AI sections, docs index).
+**[About the project and how to install it](GETTING-STARTED.md):** the mission, what it costs to run, the
+`Adventures.*` starter kit behind it, and installing it on your own SmarterASP.NET account.
 
 ## What it does today
 
@@ -105,24 +87,6 @@ The application is live at [www.global-webnet.com](https://www.global-webnet.com
   `blog-reader`, `admin`), and a WPF desktop client shows the same entities through the same API.
 - A legacy mode reads a BlogEngine SQL database through the same interfaces, for migration.
 
-## Install it on your own SmarterASP.NET account
-
-The step-by-step guide is [docs/Claude-install-guide-smarterasp.md](docs/Claude-install-guide-smarterasp.md).
-Three layouts are written up. The first two were proved on a real second host; the third is how this project itself runs:
-
-1. **One site, one address (the easiest way to try it).** One SmarterASP.NET site where the API serves the
-   client, running on the site's own temporary address with its free certificate. No domain needed.
-2. **Three sites on temporary addresses.** A web site, an API site and an MCP site, each on its own
-   temporary address with its free certificate. Nothing to buy, and you can attach your own domain to the
-   web site afterwards.
-3. **Your own domain** for each site, with free certificates, as this project's own hosting is set up.
-
-The guide also lists the traps found on the first real installs (pool settings, the database port,
-replacing files on a running site, certificates and CDNs). For running the stack locally and deploying
-from GitHub Actions to inexpensive hosting, see [docs/Claude-developer-setup-guide.md](docs/Claude-developer-setup-guide.md). Status: the one-site and three-site layouts
-are proved on real hosting (the one-site layout with a locally built upload, since its GitHub workflow has not
-been run end to end yet); the one-click listing and a fully scripted installer are not done.
-
 ## Run it locally
 
 ```bash
@@ -137,23 +101,31 @@ user-secret. `LocalTriage.slnx` starts just the two APIs with no Aspire.
 
 ## Built with Claude Code
 
-Much of this project, including a new site's DNS record, free certificate, application pool and
-deployment workflow on 2026-09-23, was built through natural-language requests to
-[Claude Code](https://claude.com/claude-code) talking to SmarterASP.NET's MCP server integration, with the
-application code written, tested and deployed in the same sittings. Claude Code's own safety layer blocked
-the three risky actions in that session (overwriting a live secret, deleting a secret, and writing a signing
-key to a scratch file) and a human finished them by hand, which is the intended division of labour. The
-engineering rules that came out of it (tests first, rights not roles, secrets never in a prompt or a commit,
-an AI proposes and a person decides) are written down in [AGENTS.md](AGENTS.md).
+The application was built with [Claude Code](https://claude.com/claude-code): a person sets the direction,
+tests and approves, and Claude writes the code and the tests, merges and deploys on request, and checks the
+live site afterwards. GitHub Copilot contributes under the same rules. Once the blog could do it, the
+project started using its own features for the work: reviews happen in Admin > Collaboration, posts arrive
+as drafts through the MCP server, and production exceptions are read through the diagnostics tools.
 
-## Where it is going
+The rules that make this work (tests first, rights not roles, secrets never in a prompt or a commit, an AI
+proposes and a person decides) are written down in [AGENTS.md](AGENTS.md), the context file every AI session
+reads first.
 
-Beta first: a schema site that documents the data model, release notes, an accessibility pass, and the
-install guide proved end to end. Then researcher collaboration (a research library with vetted sources)
-on the same foundation, and an API that acts as an MCP host over independently developed tool modules,
-each keeping its own data access and credentials.
+## Architecture
 
-![](assets/20260920_175710_solution-uml.jpg)
+![Solution diagram](assets/20260920_175710_solution-uml.jpg)
+
+- **Client** (`www`): the Angular app. It talks only to the API.
+- **API** (`api`, ASP.NET Core): the one place that decides what is allowed. Requests pass through the
+  business logic (BLL) and data access (DAL) layers to PostgreSQL. It also fills the MCP host role.
+- **MCP server** (`mcp`, ASP.NET Core): a separate site for AI clients. It authenticates and scopes the
+  caller, builds its tool list from the API's tool manifest, and forwards calls with the caller's own token.
+- **Tools and plug-ins** (MEF): capabilities are added as modules, without changing the hosts.
+- **Legacy** (ASP.NET, MS SQL): the BlogEngine site this replaces,
+  [AdventuresOnTheEdge.net](https://AdventuresOnTheEdge.net). Its data is reachable read-only.
+
+The diagram is also the target design. The vault in front of the tools, the file system tools and an MCP
+web API inside the legacy site are not built yet.
 
 ## Not for regulated use
 
