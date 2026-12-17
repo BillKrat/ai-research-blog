@@ -31,27 +31,25 @@ describe('Conversation', () => {
     expect(root.querySelector('.conversation__none')).toBeNull();
   });
 
-  it('adds an entry (as a decision when asked), appends what the server returns and clears the box', async () => {
+  it('adds an entry, appends what the server returns and clears the box', async () => {
     const { fixture, http, root } = setup();
     http.expectOne((r) => r.method === 'GET').flush([]);
     fixture.detectChanges();
     expect(root.querySelector('.conversation__none')).not.toBeNull();
 
-    const component = fixture.componentInstance as unknown as { text: string; asDecision: boolean; send(): void };
+    const component = fixture.componentInstance as unknown as { text: string; send(): void };
     component.text = '  Approved, go ahead  ';
-    component.asDecision = true;
     component.send();
 
     const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/posts/p1/comments'));
-    expect(post.request.body).toEqual({ text: 'Approved, go ahead', kind: 'Decision' });
-    post.flush({ id: 'c3', author: 'Admin', kind: 'Decision', created: '2026-10-23T12:00:00Z', body: 'Approved, go ahead' });
+    expect(post.request.body).toEqual({ text: 'Approved, go ahead', kind: 'Comment' });
+    post.flush({ id: 'c3', author: 'Admin', kind: 'Comment', created: '2026-10-23T12:00:00Z', body: 'Approved, go ahead' });
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(root.querySelectorAll('article').length).toBe(1);
     expect(component.text).toBe('');
-    expect(component.asDecision).toBe(false);
   });
 
   it('does not send an empty text, and shows the server refusal', () => {
@@ -103,15 +101,157 @@ describe('Conversation quick replies', () => {
     expect(Array.from(without.querySelectorAll('.conversation__quick > button')).map((b) => b.textContent?.trim())).toEqual(['add_comment Add comment']);
   });
 
-  it('on a collaboration item offers Ask and Backlog and the decision box; a post has none of them', () => {
-    const item = setup(true, 'collaboration').root;
-    expect(Array.from(item.querySelectorAll('.conversation__quick > button')).map((b) => b.textContent?.trim())).toEqual([
-      'thumb_up Approve', 'rate_review Change request', 'help Ask', 'playlist_add Backlog',
-    ]);
-    expect(item.textContent).toContain('Record as a decision');
+  describe('reply type on a collaboration item (human, 2026-12-17: one drop-down instead of buttons and a checkbox)', () => {
+    const options = (root: HTMLElement) => Array.from(root.querySelectorAll('select[name="replyKind"] option')).map((o) => o.textContent?.trim());
+    function choose(root: HTMLElement, fixture: { detectChanges(): void }, value: string): void {
+      const select = root.querySelector('select[name="replyKind"]') as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
 
-    TestBed.resetTestingModule();
-    expect(setup(true, 'posts').root.textContent).not.toContain('Record as a decision');
+    it('offers every type in one drop-down, starting on Comment, with no quick buttons and no checkbox; a post has no drop-down', () => {
+      const { root } = setup(true, 'collaboration');
+      expect(options(root)).toEqual(['Comment', 'Question', 'Approve', 'Change request', 'Backlog', 'Decision']);
+      expect(root.querySelectorAll('.conversation__quick > button').length).toBe(0);
+      expect(root.querySelector('mat-checkbox')).toBeNull();
+
+      TestBed.resetTestingModule();
+      expect(setup(true, 'posts').root.querySelector('select[name="replyKind"]')).toBeNull();
+    });
+
+    it('leaves out Approve and Change request when the server does not offer them', () => {
+      expect(options(setup(false, 'collaboration').root)).toEqual(['Comment', 'Question', 'Backlog', 'Decision']);
+    });
+
+    it.each(['Comment', 'Question', 'Backlog', 'Decision'])('sends %s as that type and runs no review action', (kind) => {
+      const { root, fixture, http, component, changed } = setup(true, 'collaboration');
+      choose(root, fixture, kind);
+      component.text = 'words';
+      component.send();
+
+      http.expectNone((r) => r.url.endsWith('/approve') || r.url.endsWith('/request-changes'));
+      const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/collaboration/p1/comments'));
+      expect(post.request.body).toEqual({ text: 'words', kind });
+      post.flush({ id: 'c1', author: 'Admin', kind, created: '2026-12-17T10:00:00Z', body: 'words' });
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Approval', '/approve'],
+      ['ChangeRequest', '/request-changes'],
+    ])('%s does nothing until Send, then runs the review action and posts the note with that type', (kind, route) => {
+      const { root, fixture, http, component, changed } = setup(true, 'collaboration');
+      choose(root, fixture, kind);
+      http.expectNone((r) => r.method === 'POST');
+      component.text = 'my note';
+      component.send();
+
+      http.expectOne((r) => r.method === 'POST' && r.url.endsWith(route)).flush(null);
+      const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/comments'));
+      expect(post.request.body).toEqual({ text: 'my note', kind });
+      post.flush({ id: 'c1', author: 'Admin', kind, created: '2026-12-17T10:00:00Z', body: 'my note' });
+      expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it('approves without a note: the reply then says Approved.', () => {
+      const { root, fixture, http, component } = setup(true, 'collaboration');
+      choose(root, fixture, 'Approval');
+      component.send();
+
+      http.expectOne((r) => r.url.endsWith('/approve')).flush(null);
+      expect(http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/comments')).request.body).toEqual({ text: 'Approved.', kind: 'Approval' });
+    });
+
+    it('never sends an approval as something else when the server no longer offers it', () => {
+      const { root, fixture, http, component } = setup(true, 'collaboration');
+      choose(root, fixture, 'Approval');
+      fixture.componentRef.setInput('actions', []);
+      fixture.detectChanges();
+      component.text = 'ok';
+      component.send();
+
+      http.expectNone((r) => r.method === 'POST');
+    });
+  });
+
+  describe('editing a reply', () => {
+    function withEntries() {
+      const made = setup(true, 'collaboration');
+      (made.fixture.componentInstance as unknown as { entries: { set(v: unknown[]): void } }).entries.set([
+        { id: 'mine', author: 'Admin', kind: 'Comment', created: '2026-12-16T10:00:00Z', body: 'teh plan', canEdit: true },
+        { id: 'theirs', author: 'Copilot', kind: 'Question', created: '2026-12-16T11:00:00Z', body: 'why?', canEdit: false },
+        { id: 'approved', author: 'Admin', kind: 'Approval', created: '2026-12-16T12:00:00Z', body: 'goood', canEdit: true, edited: '2026-12-16T13:00:00Z' },
+      ]);
+      made.fixture.detectChanges();
+      const articles = () => Array.from(made.root.querySelectorAll('article')) as HTMLElement[];
+      const press = (article: number, label: string) => {
+        (articles()[article].querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement).click();
+        made.fixture.detectChanges();
+      };
+      const c = made.fixture.componentInstance as unknown as { editText: string; editKind: string };
+      return { ...made, articles, press, c };
+    }
+
+    it('offers the pencil only on replies the server says are mine, names the type and marks an edited one', () => {
+      const { articles } = withEntries();
+
+      expect(articles().map((a) => a.querySelector('button[aria-label="Edit"]') !== null)).toEqual([true, false, true]);
+      expect(articles()[1].querySelector('.conversation__kind')?.textContent?.trim()).toBe('Question');
+      expect(articles()[2].querySelector('.conversation__kind')?.textContent?.trim()).toBe('Approve');
+      expect(articles()[2].textContent).toContain('edited');
+      expect(articles()[0].textContent).not.toContain('edited');
+    });
+
+    it('saves the corrected text and type, and runs no review action', () => {
+      const { http, press, c, fixture, articles, changed } = withEntries();
+      press(0, 'Edit');
+      expect(c.editText).toBe('teh plan');
+      c.editText = 'the plan?';
+      c.editKind = 'Question';
+      press(0, 'Save');
+
+      http.expectNone((r) => r.url.endsWith('/approve') || r.url.endsWith('/request-changes'));
+      const put = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/api/collaboration/p1/comments/mine'));
+      expect(put.request.body).toEqual({ text: 'the plan?', kind: 'Question' });
+      put.flush({ id: 'mine', author: 'Admin', kind: 'Question', created: '2026-12-16T10:00:00Z', body: 'the plan?', canEdit: true, edited: '2026-12-17T10:00:00Z' });
+      fixture.detectChanges();
+
+      expect(articles()[0].querySelector('textarea')).toBeNull();
+      expect(articles()[0].querySelector('.conversation__kind')?.textContent?.trim()).toBe('Question');
+      expect(articles().length).toBe(3);
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('Cancel changes nothing', () => {
+      const { http, press, c, articles } = withEntries();
+      press(0, 'Edit');
+      c.editText = 'something else';
+      press(0, 'Cancel');
+
+      http.expectNone((r) => r.method === 'PUT');
+      expect(articles()[0].querySelector('textarea')).toBeNull();
+    });
+
+    it('lets an approval note have its text corrected, but not its type', () => {
+      const { press, articles } = withEntries();
+      press(2, 'Edit');
+
+      expect(articles()[2].querySelector('textarea')).not.toBeNull();
+      expect(articles()[2].querySelector('select')).toBeNull();
+    });
+
+    it('keeps the editor open with the text when the server refuses', () => {
+      const { http, press, c, fixture, articles } = withEntries();
+      press(0, 'Edit');
+      c.editText = 'corrected';
+      press(0, 'Save');
+      http.expectOne((r) => r.method === 'PUT').flush({ title: 'no' }, { status: 403, statusText: 'Forbidden' });
+      fixture.detectChanges();
+
+      expect(articles()[0].querySelector('textarea')).not.toBeNull();
+      expect(c.editText).toBe('corrected');
+    });
   });
 
   it('Add comment on a post puts the cursor in the reply box and prefixes nothing', () => {
@@ -389,22 +529,11 @@ describe('Conversation unsent reply', () => {
       return { fixture, root: fixture.nativeElement as HTMLElement, component: fixture.componentInstance as unknown as { text: string } };
     }
 
-    it('opens a collaboration item in Preview, with a hint instead of an empty box', () => {
+    it('opens a collaboration item ready to type (human, 2026-12-17: no pencil to press first)', () => {
       const { root } = openItem();
 
-      expect(root.querySelector('textarea')).toBeNull();
-      expect(root.querySelector('.conversation__preview')).not.toBeNull();
-      expect(root.querySelector('.conversation__preview-empty')?.textContent).toContain('Press the pencil');
-    });
-
-    it('opens the editor when a quick reply pre-fills the box', () => {
-      const { fixture, root } = openItem();
-      const ask = Array.from(root.querySelectorAll('.conversation__quick button')).find((b) => b.textContent?.includes('Ask')) as HTMLButtonElement;
-
-      ask.click();
-      fixture.detectChanges();
-
-      expect(root.querySelector('textarea')).not.toBeNull();
+      expect(root.querySelector('textarea[name="text"]')).not.toBeNull();
+      expect(root.querySelector('.conversation__preview')).toBeNull();
     });
 
     it('keeps a post comment box as the editor', () => {

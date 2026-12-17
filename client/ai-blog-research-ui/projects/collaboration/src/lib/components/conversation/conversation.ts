@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LabelPipe, MarkdownContent } from '@adventures/entity-ui';
@@ -12,16 +11,17 @@ import { ConversationBase, ConversationEntry, ConversationService } from '../../
 
 /**
  * The conversation under a post: the questions, answers and decisions, oldest first, and a box to add to them. It is the durable
- * record of the collaboration (the same thread Claude reads and answers through its tools). Entries are only added; the human can
- * mark one as a decision, which the decisions page lists. Administrators only: the server refuses anyone else.
+ * record of the collaboration (the same thread Claude reads and answers through its tools). Administrators only: the server refuses anyone else.
  *
- * Quick replies for a short visit: <b>Approve</b> approves the post and notes it in the thread in one tap, <b>Change request</b> starts a
+ * Under a collaboration item a reply has a type, chosen in one drop-down (Comment, Question, Approve, Change request, Backlog, Decision);
+ * Approve and Change request also run the review action, and only when Send is pressed. Whoever wrote a reply can correct it, which never
+ * runs an action. Under a post there are quick replies instead: <b>Approve</b> approves the post and notes it in the thread in one tap, <b>Change request</b> starts a
  * reply that, when sent, also sends the post back with a request for changes, and <b>Ask</b> starts a question. They use the actions
  * the server offered for this post (links it supplied), so a post that is not under review simply has no Approve or Change request.
  */
 @Component({
   selector: 'adv-conversation',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatTooltipModule, LabelPipe, MarkdownContent],
+  imports: [DatePipe, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, LabelPipe, MarkdownContent],
   templateUrl: './conversation.html',
   styleUrl: './conversation.scss',
 })
@@ -82,7 +82,62 @@ export class Conversation {
       this.reply = '';
     }
   }
-  protected asDecision = false;
+  /** The type of the reply being written under a collaboration item. */
+  protected replyKind = 'Comment';
+
+  private static readonly kindNames: Record<string, string> = {
+    Comment: 'Comment',
+    Question: 'Question',
+    Approval: 'Approve',
+    ChangeRequest: 'Change request',
+    Backlog: 'Backlog',
+    Decision: 'Decision',
+  };
+
+  /** The review action a type stands for; the other types only label the reply. */
+  private static readonly reviewActions: Record<string, string> = { Approval: 'approve', ChangeRequest: 'request-changes' };
+
+  protected kindName(kind: string): string {
+    return Conversation.kindNames[kind] ?? kind;
+  }
+
+  protected replyKinds(): string[] {
+    return Object.keys(Conversation.kindNames).filter((kind) => !Conversation.reviewActions[kind] || this.actionLink(Conversation.reviewActions[kind]) !== null);
+  }
+
+  /** The types an existing reply can have: an approval or a change request stays what it was, and nothing can be edited into one. */
+  protected editableKinds(kind: string): string[] {
+    return Conversation.reviewActions[kind] ? [] : Object.keys(Conversation.kindNames).filter((k) => !Conversation.reviewActions[k]);
+  }
+
+  protected readonly editing = signal<string | null>(null);
+  protected editText = '';
+  protected editKind = 'Comment';
+
+  protected startEdit(entry: ConversationEntry): void {
+    this.editText = entry.body;
+    this.editKind = entry.kind;
+    this.errors.set([]);
+    this.editing.set(entry.id);
+  }
+
+  protected saveEdit(): void {
+    const id = this.editing();
+    const body = this.editText.trim();
+    if (!id || !body || this.sending()) {
+      return;
+    }
+
+    this.begin();
+    this.conversation.edit(this.postId(), id, body, this.editKind, this.base()).subscribe({
+      next: (saved) => {
+        this.entries.update((all) => all.map((entry) => (entry.id === id ? saved : entry)));
+        this.editing.set(null);
+        this.sending.set(false);
+      },
+      error: (error) => this.fail(error),
+    });
+  }
   protected requestingChange = signal(false);
   protected approving = signal(false);
   protected readonly previewing = signal(false);
@@ -205,21 +260,27 @@ export class Conversation {
   }
 
   protected send(): void {
-    const body = this.text.trim();
+    const item = this.base() === 'collaboration';
+    const kind = item ? this.replyKind : 'Comment';
+    const body = this.text.trim() || (kind === 'Approval' ? 'Approved.' : '');
     if (!body || this.sending()) {
+      return;
+    }
+
+    const action = item ? Conversation.reviewActions[kind] : this.requestingChange() ? 'request-changes' : this.approving() ? 'approve' : undefined;
+    const review = action ? this.actionLink(action) : null;
+    if (item && action && !review) {
+      this.errors.set(['This item can no longer be approved or sent back from here. Choose another reply type.']);
       return;
     }
 
     this.begin();
     // read before the reply is sent: sending clears the flag, and a change request is the one reply that changes the post's review state
-    const wasChangeRequest = this.requestingChange();
-    const wasApprove = this.approving();
-    const sendIt = () => this.post(body, this.asDecision ? 'Decision' : 'Comment', () => {
-      if (wasChangeRequest || wasApprove) {
+    const sendIt = () => this.post(body, kind, () => {
+      if (action) {
         this.changed.emit();
       }
     });
-    const review = this.requestingChange() ? this.actionLink('request-changes') : this.approving() ? this.actionLink('approve') : null;
     if (review) {
       this.entityApi.runAction(review).subscribe({ next: sendIt, error: (error) => this.fail(error) });
     } else {
@@ -232,15 +293,15 @@ export class Conversation {
     this.errors.set([]);
   }
 
-  private post(text: string, kind: 'Comment' | 'Decision', done: () => void): void {
+  private post(text: string, kind: string, done: () => void): void {
     this.conversation.add(this.postId(), text, kind, this.base()).subscribe({
       next: (entry) => {
         this.entries.update((all) => [...all, entry]);
         this.text = '';
-        this.asDecision = false;
+        this.replyKind = 'Comment';
         this.requestingChange.set(false);
         this.approving.set(false);
-        this.previewing.set(this.opensInPreview());
+        this.previewing.set(false);
         this.sending.set(false);
         done();
       },
@@ -253,14 +314,11 @@ export class Conversation {
     this.sending.set(false);
   }
 
-  /** A collaboration item is mostly read, so its reply box opens in Preview (the pencil is one click away); a post's comment box opens ready to type. */
-  private opensInPreview(): boolean {
-    return this.base() === 'collaboration';
-  }
-
   private load(postId: string): void {
     this.restoreDraft();
-    this.previewing.set(this.opensInPreview());
+    this.previewing.set(false);
+    this.replyKind = 'Comment';
+    this.editing.set(null);
     this.errors.set([]);
     this.conversation.list(postId, this.base()).subscribe({
       next: (all) => this.entries.set(all),

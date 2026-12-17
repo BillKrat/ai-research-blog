@@ -11,6 +11,10 @@ export interface ConversationEntry {
   kind: 'Comment' | 'Decision' | string;
   created: string;
   body: string;
+  /** When the author last corrected it; absent for one never edited. */
+  edited?: string | null;
+  /** Whether the signed-in reader wrote it (the server decides). */
+  canEdit?: boolean;
 }
 
 /** A decision with the post it was recorded under. */
@@ -29,7 +33,7 @@ export interface DecisionEntry {
 /** What a conversation hangs under: a post or a collaboration item (the API route differs, the conversation is the same). */
 export type ConversationBase = 'posts' | 'collaboration';
 
-/** The conversation under a post, for administrators: read it, add to it. Entries are only added. */
+/** The conversation under a post, for administrators: read it, add to it, correct one's own replies. */
 @Injectable({ providedIn: 'root' })
 export class ConversationService {
   private readonly apiUrl = inject(API_BASE_URL);
@@ -44,7 +48,11 @@ export class ConversationService {
     return this.http.get<DecisionEntry[]>(`${this.apiUrl}/api/decisions`);
   }
 
-  add(postId: string, text: string, kind: 'Comment' | 'Decision', base: ConversationBase = 'posts'): Observable<ConversationEntry> {
+  edit(postId: string, entryId: string, text: string, kind: string, base: ConversationBase = 'posts'): Observable<ConversationEntry> {
+    return this.http.put<ConversationEntry>(`${this.apiUrl}/api/${base}/${encodeURIComponent(postId)}/comments/${encodeURIComponent(entryId)}`, { text, kind });
+  }
+
+  add(postId: string, text: string, kind: string, base: ConversationBase = 'posts'): Observable<ConversationEntry> {
     return this.http.post<ConversationEntry>(`${this.apiUrl}/api/${base}/${encodeURIComponent(postId)}/comments`, { text, kind });
   }
 }

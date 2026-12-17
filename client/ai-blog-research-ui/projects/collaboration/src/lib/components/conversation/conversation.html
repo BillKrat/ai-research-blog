@@ -12,9 +12,32 @@
         <span class="conversation__when">{{ entry.created | date: 'medium' }}</span>
         @if (entry.kind === 'Decision') {
           <span class="conversation__decision">Decision</span>
+        } @else if (entry.kind !== 'Comment') {
+          <span class="conversation__kind">{{ kindName(entry.kind) }}</span>
+        }
+        @if (entry.edited) {
+          <span class="conversation__when" [title]="entry.edited | date: 'medium'">(edited)</span>
+        }
+        @if (entry.canEdit && editing() !== entry.id) {
+          <button mat-icon-button type="button" class="conversation__edit" (click)="startEdit(entry)" [disabled]="sending()" [matTooltip]="'edit' | label" [attr.aria-label]="'edit' | label"><mat-icon>edit</mat-icon></button>
         }
       </header>
-      <adv-markdown-content [markdown]="entry.body" />
+      @if (editing() === entry.id) {
+        <textarea class="conversation__edit-text" rows="5" [(ngModel)]="editText" aria-label="Edit this reply"></textarea>
+        <div class="conversation__edit-actions">
+          @if (editableKinds(entry.kind).length) {
+            <select class="conversation__kinds" [(ngModel)]="editKind" aria-label="Reply type">
+              @for (kind of editableKinds(entry.kind); track kind) {
+                <option [value]="kind">{{ kindName(kind) }}</option>
+              }
+            </select>
+          }
+          <button mat-stroked-button type="button" (click)="saveEdit()" [disabled]="sending() || !editText.trim()" [matTooltip]="'save' | label" [attr.aria-label]="'save' | label"><mat-icon>save</mat-icon> {{ 'save' | label }}</button>
+          <button mat-stroked-button type="button" (click)="editing.set(null)" [disabled]="sending()" [matTooltip]="'cancel' | label" [attr.aria-label]="'cancel' | label"><mat-icon>close</mat-icon> {{ 'cancel' | label }}</button>
+        </div>
+      } @else {
+        <adv-markdown-content [markdown]="entry.body" />
+      }
     </article>
   } @empty {
     <p class="conversation__none">Nothing said yet.</p>
@@ -29,6 +52,13 @@
   }
 
   <div class="conversation__quick" role="group" aria-label="Quick replies">
+    @if (base() === 'collaboration') {
+      <select class="conversation__kinds" name="replyKind" [(ngModel)]="replyKind" aria-label="Reply type">
+        @for (kind of replyKinds(); track kind) {
+          <option [value]="kind">{{ kindName(kind) }}</option>
+        }
+      </select>
+    } @else {
     @if (actionLink('approve')) {
       <button mat-stroked-button type="button" (click)="approve()" [disabled]="sending()" [class.conversation__quick--on]="approving()" [matTooltip]="'quickApprove' | label" [attr.aria-label]="'approve' | label">
         <mat-icon>thumb_up</mat-icon>
@@ -41,22 +71,10 @@
         {{ 'changeRequest' | label }}
       </button>
     }
-    @if (base() === 'posts') {
       <button mat-stroked-button type="button" (click)="addComment()" [disabled]="sending()" [matTooltip]="'quickAddComment' | label" [attr.aria-label]="'addComment' | label">
         <mat-icon>add_comment</mat-icon>
         {{ 'addComment' | label }}
       </button>
-    } @else {
-      @if (!actionLink('withdraw-changes')) {
-      <button mat-stroked-button type="button" (click)="ask()" [matTooltip]="'quickAsk' | label" [attr.aria-label]="'ask' | label">
-        <mat-icon>help</mat-icon>
-        {{ 'ask' | label }}
-      </button>
-      }
-      <button mat-stroked-button type="button" (click)="backlog()" [matTooltip]="'quickBacklog' | label" [attr.aria-label]="'backlog' | label">
-      <mat-icon>playlist_add</mat-icon>
-      {{ 'backlog' | label }}
-    </button>
     }
     <span class="conversation__tools">
       <button mat-icon-button type="button" [disabled]="uploading() || previewing()" (click)="imageInput.click()" [matTooltip]="'insertImage' | label" [attr.aria-label]="'insertImage' | label">
@@ -68,6 +86,12 @@
       </button>
     </span>
   </div>
+
+  @if (base() === 'collaboration' && (replyKind === 'Approval' || replyKind === 'ChangeRequest')) {
+    <p class="conversation__hint" role="status">
+      {{ replyKind === 'Approval' ? 'Press Send to approve this item. A note is optional.' : 'Write what you want changed and press Send: that sends it back and posts the note.' }}
+    </p>
+  }
 
   @if (approving() || requestingChange()) {
     <p class="conversation__hint" role="status">
@@ -81,19 +105,16 @@
         @if (text.trim()) {
           <adv-markdown-content [markdown]="text" />
         } @else {
-          <p class="conversation__preview-empty">Nothing to preview. Press the pencil to write a reply.</p>
+          <p class="conversation__preview-empty">Nothing to preview yet.</p>
         }
       </div>
     } @else {
-      <textarea name="text" rows="3" [(ngModel)]="text" aria-label="Add to the conversation" placeholder="Answer, ask, or record a decision (Markdown)"></textarea>
+      <textarea name="text" rows="3" [(ngModel)]="text" aria-label="Add to the conversation" placeholder="Write a reply (Markdown)"></textarea>
     }
     <div class="conversation__actions">
-      @if (base() === 'collaboration') {
-        <mat-checkbox name="asDecision" [(ngModel)]="asDecision">Record as a decision</mat-checkbox>
-      }
       <!-- Under a post the Add comment button adds the comment; the send icon only appears for the two replies that need it (Approve, Change request). -->
       @if (base() !== 'posts' || approving() || requestingChange()) {
-        <button mat-icon-button color="primary" type="submit" [disabled]="sending() || !text.trim()" [matTooltip]="'send' | label" [attr.aria-label]="'send' | label">
+        <button mat-icon-button color="primary" type="submit" [disabled]="sending() || (!text.trim() && !(base() === 'collaboration' && replyKind === 'Approval'))" [matTooltip]="'send' | label" [attr.aria-label]="'send' | label">
           <mat-icon>send</mat-icon>
         </button>
       }
