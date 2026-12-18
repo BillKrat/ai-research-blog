@@ -27,6 +27,7 @@
         <ul>
           <li><a routerLink="/admin/collaboration">Collaboration items to review</a><span class="dashboard__count" [class.dashboard__count--alert]="m.collaborationWaiting > 0">{{ m.collaborationWaiting }}</span></li>
           <li><a routerLink="/admin/exceptions">Active exceptions</a><span class="dashboard__count" [class.dashboard__count--alert]="m.exceptions > 0">{{ m.exceptions }}</span></li>
+          <li><a routerLink="/admin/posts">Revisions to apply or discard</a><span class="dashboard__count" [class.dashboard__count--alert]="m.revisionsWaiting > 0">{{ m.revisionsWaiting }}</span></li>
           <li><a routerLink="/admin/comments">Comments to approve</a><span class="dashboard__count" [class.dashboard__count--alert]="m.commentsPending > 0">{{ m.commentsPending }}</span></li>
         </ul>
       </div>
@@ -57,6 +58,22 @@
               <span class="dashboard__status">{{ comment.status }}</span>
               <br />
               <span class="dashboard__excerpt">{{ comment.excerpt }}</span>
+            </li>
+          } @empty {
+            <li class="dashboard__empty">None</li>
+          }
+        </ul>
+      </div>
+
+      <div class="dashboard__card">
+        <h2>Revisions to apply or discard</h2>
+        <ul>
+          @for (item of m.revisionList; track item.id) {
+            <li>
+              <a [routerLink]="['/admin/posts', item.id]">{{ item.originalTitle || item.title }}</a>
+              @if (!item.originalTitle) {
+                <span class="dashboard__status">original post missing</span>
+              }
             </li>
           } @empty {
             <li class="dashboard__empty">None</li>

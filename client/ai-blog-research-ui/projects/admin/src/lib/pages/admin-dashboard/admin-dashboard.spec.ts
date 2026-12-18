@@ -24,6 +24,8 @@ describe('AdminDashboard', () => {
     draftPostList: [{ id: 'p1', title: 'Half written' }],
     draftPageList: [],
     latestComments: [{ id: 'c1', author: 'Anna', postTitle: 'A post', status: 'Pending', created: '2026-11-22T10:00:00+00:00', excerpt: 'Nice post, thank you' }],
+    revisionsWaiting: 2,
+    revisionList: [{ id: 'r1', title: 'An old post', originalId: 'old1', originalTitle: 'An old post' }],
   };
 
   it('shows the counts, what waits for a person and the drafts, linking each draft to its editor', () => {
@@ -39,6 +41,18 @@ describe('AdminDashboard', () => {
     const draft = Array.from(root.querySelectorAll('a')).find((a) => a.textContent?.includes('Half written')) as HTMLAnchorElement;
     expect(draft.getAttribute('href')).toBe('/admin/posts/p1');
     expect(root.querySelector('.dashboard__empty')?.textContent).toContain('None');
+  });
+
+  it('lists the revisions waiting for an administrator, each linking to the revision itself, and counts them under waiting for you', () => {
+    const fixture = TestBed.createComponent(AdminDashboard);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/admin/dashboard')).flush(answer);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect((root.textContent ?? '').replace(/\s+/g, ' ')).toContain('Revisions to apply or discard2');
+    const revision = Array.from(root.querySelectorAll('a')).find((a) => a.textContent?.includes('An old post')) as HTMLAnchorElement;
+    expect(revision.getAttribute('href')).toBe('/admin/posts/r1');
   });
 
   it('says so when the dashboard cannot be loaded', () => {

@@ -1,6 +1,7 @@
 # Docs index
 | File | Summary |
 |---|---|
+| [docs/artifacts/Claude-2026-12-17-revise-any-author-and-dashboard-revisions.md](artifacts/Claude-2026-12-17-revise-any-author-and-dashboard-revisions.md) | Stage review: revisions of any author's published post (admin still applies), and open revisions on the admin Dashboard |
 | [docs/artifacts/Claude-2026-12-17-find-post-by-slug.md](artifacts/Claude-2026-12-17-find-post-by-slug.md) | Stage review: find_post_by_slug, who holds a post address (any author, metadata only), why, flow, what was verified |
 | [docs/artifacts/Claude-2026-12-17-reply-types-and-editing.md](artifacts/Claude-2026-12-17-reply-types-and-editing.md) | Stage review: reply type drop-down and author-only editing of replies under a collaboration item; test steps |
 | [docs/Claude-architecture-decisions.md](Claude-architecture-decisions.md) | Stack, hosting, auth, data, entity model, MCP direction, parked work, and why |
