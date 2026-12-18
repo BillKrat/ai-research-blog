@@ -1,6 +1,7 @@
 # Docs index
 | File | Summary |
 |---|---|
+| [docs/artifacts/Claude-2026-12-17-startup-performance.md](artifacts/Claude-2026-12-17-startup-performance.md) | Stage review: start-up read from 153 database commands (9.4 s) to 9 (0.68 s) on the live store; absent-term cache, per-request read memo, one-read entity lists, opt-in benchmark; trade-offs and test steps |
 | [docs/artifacts/Claude-2026-12-17-revise-any-author-and-dashboard-revisions.md](artifacts/Claude-2026-12-17-revise-any-author-and-dashboard-revisions.md) | Stage review: revisions of any author's published post (admin still applies), and open revisions on the admin Dashboard |
 | [docs/artifacts/Claude-2026-12-17-find-post-by-slug.md](artifacts/Claude-2026-12-17-find-post-by-slug.md) | Stage review: find_post_by_slug, who holds a post address (any author, metadata only), why, flow, what was verified |
 | [docs/artifacts/Claude-2026-12-17-reply-types-and-editing.md](artifacts/Claude-2026-12-17-reply-types-and-editing.md) | Stage review: reply type drop-down and author-only editing of replies under a collaboration item; test steps |
