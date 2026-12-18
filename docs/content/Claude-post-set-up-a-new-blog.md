@@ -74,7 +74,7 @@ The deploy uploads files over FTP. Create a scoped FTP user for each of the thre
 
 **Check:** you have three user and password pairs, one per site, and the FTP server name the panel shows.
 
-## 5. Generate the signing key
+## 5. Generate the signing key and the encryption key
 
 The API signs its tokens with a long random key, and the MCP site must hold the **same** key to check them. Generate one and keep it in your password manager. Do not reuse anyone else's.
 
@@ -86,6 +86,8 @@ The API signs its tokens with a long random key, and the MCP site must hold the 
 
 **Check:** a string of about 64 characters, different each time you run it.
 
+Now run it once more with `32` instead of `48`. This second value is the **encryption key**: the API uses it to encrypt the secrets you save in the admin, such as the mail server password. Keep it in your password manager too. Use a new key for every installation. If you lose it, the saved secrets cannot be read and you have to type them in again.
+
 ## 6. Settings on each site's application pool
 
 In the panel open **Pool Manager**, choose the pool that lists your site, open **Environment Variables** and add the settings below. Names use a double underscore. **Restart the site afterwards**: a failed start stays failed until the pool restarts.
@@ -95,7 +97,9 @@ In the panel open **Pool Manager**, choose the pool that lists your site, open *
 | Setting | Value |
 |---|---|
 | `ConnectionStrings__Postgres` | the connection string from step 3 |
-| `Jwt__SigningKey` | the key from step 5 |
+| `Jwt__SigningKey` | the signing key from step 5 |
+| `Encryption__CurrentKeyId` | `k1` (the name of the key below) |
+| `Encryption__Keys__k1` | the encryption key from step 5. Set both or neither: one without the other stops the API from starting |
 | `Site__Domain` | your bare domain, `global-webnet.com`. It decides the allowed browser origins and the addresses `https://api.global-webnet.com/` and `https://mcp.global-webnet.com/` |
 | `Proxy__Trusted` | only when a CDN is in front: its address ranges, see step 8 |
 | `Anthropic__ApiKey` | optional; only for "Ask Claude" on an exception |
@@ -110,6 +114,8 @@ In the panel open **Pool Manager**, choose the pool that lists your site, open *
 | `Proxy__Trusted` | the same value as the API's, only when a CDN is in front |
 
 The client site is plain files and needs no settings.
+
+The panel cannot edit a variable: to change one, delete it and add it again.
 
 Check the signing key box is not blank after you paste it: an empty value still shows its name in the panel, and the API then answers 503 "configuration incomplete" (the reason is in `logs/startup-*.log` on the site).
 
@@ -244,10 +250,12 @@ Merge to `main`; the gate tests, then the workflows deploy the part whose files 
 - **A CDN in front without `Proxy__Trusted` loops every api and mcp address** with a `307` to itself (see step 8).
 - **The free certificate allowance can run out.** If a request is not queued, look at the SSL page in the panel before you move DNS.
 - **A tab left open on the old version may fail to load a page once after a deploy.** The client reloads itself when that happens.
+- **"Password cannot be saved: encryption is not configured on this host"** (for example on Admin > Plugins > Mail): add the two `Encryption__` settings to the API pool (step 6), restart, and save again. Nothing was stored by the failed attempt.
 - **Sign-in answers 500:** the API cannot reach the database; check step 3, especially the port.
 
 ## What the first run changed
 
 - **2026-12-18, first install on a new domain (orderofthecross.net, Cloudflare in front of all three names).** The three sites were already deployed and healthy on their temporary addresses, but the real `api.` and `mcp.` names answered a `307` to themselves. Cause: Cloudflare in Flexible mode. Fix: `Proxy__Trusted` on the API and MCP pools (now in step 6 and step 8). Both names answered `200` within a minute of the restart, and the API then returned the new site's own title for its real host name.
 - The first attempt to set a pool variable on the MCP site failed once with "the hosting service did not complete the operation"; retrying it succeeded. If a pool setting does not stick, check the panel and set it again.
+- The mail password could not be saved until the two `Encryption__` settings were added to the API pool (now in steps 5 and 6).
 - More corrections follow as the remaining steps (GitHub variables and secrets, the first workflow deploy) are run.
