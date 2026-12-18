@@ -36,6 +36,8 @@ public sealed class StartupBenchmark(ITestOutputHelper output)
     private static readonly ConcurrentQueue<(string Path, double Ms)> PartSink = new();
     private static readonly ConcurrentQueue<(string Statement, double Ms)> CommandSink = new();
 
+    private static string LastBody = string.Empty;
+
     private sealed record Round(double Total, IReadOnlyList<(string Path, double Ms)> Parts, IReadOnlyList<(string Statement, double Ms)> Commands);
 
     [Fact]
@@ -46,10 +48,28 @@ public sealed class StartupBenchmark(ITestOutputHelper output)
             return; // opt-in, like the live-Postgres tests
         }
 
+        var wantStacks = Environment.GetEnvironmentVariable("STARTUP_BENCH_STACKS") == "1";
+        var stacks = new ConcurrentDictionary<string, int>();
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == "Npgsql",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            // STARTUP_BENCH_STACKS=1: which code asks for each kind of command (the application frames of the call, deduplicated), to find the callers worth fixing
+            ActivityStarted = activity =>
+            {
+                if (!wantStacks)
+                {
+                    return;
+                }
+
+                var frames = new StackTrace(1, false).GetFrames()
+                    .Select(f => f.GetMethod())
+                    .Where(m => m?.DeclaringType?.FullName is { } type && (type.StartsWith("Adventures.", StringComparison.Ordinal) || type.StartsWith("AiBlogResearch.", StringComparison.Ordinal))
+                        && !type.Contains("StartupBenchmark", StringComparison.Ordinal))
+                    .Select(m => $"{m!.DeclaringType!.Name}.{m.Name}")
+                    .Take(7);
+                stacks.AddOrUpdate(string.Join(" <- ", frames), 1, (_, n) => n + 1);
+            },
             ActivityStopped = activity =>
             {
                 var statement = (activity.GetTagItem("db.statement") ?? activity.GetTagItem("db.query.text")) as string;
@@ -121,8 +141,19 @@ public sealed class StartupBenchmark(ITestOutputHelper output)
         report.AppendLine($"Store: {LiveDataMode.Describe(store)}; {ColdRounds} cold and {WarmRounds} warm rounds of GET /api/public/startup as an anonymous visitor.").AppendLine();
         Describe(report, "Cold (public content cache forgotten before each round)", cold);
         Describe(report, "Warm (answer remembered)", warm);
+        if (wantStacks)
+        {
+            report.AppendLine("## Callers of database commands, all rounds (count, application frames, newest call first)").AppendLine();
+            foreach (var (stack, count) in stacks.OrderByDescending(p => p.Value).Take(25))
+            {
+                report.AppendLine($"- {count} x {stack}");
+            }
+        }
+
         output.WriteLine(report.ToString());
         await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory, "startup-bench.md"), report.ToString());
+        // the answer itself (public content only), so a tuning change can be proved not to change what a visitor receives: compare it with another build's
+        await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory, "startup-body.json"), LastBody);
     }
 
     private static async Task<Round> TimeAsync(HttpClient client)
@@ -132,7 +163,7 @@ public sealed class StartupBenchmark(ITestOutputHelper output)
         var started = Stopwatch.GetTimestamp();
         using var response = await client.GetAsync("/api/public/startup");
         response.EnsureSuccessStatusCode();
-        await response.Content.ReadAsStringAsync();
+        LastBody = await response.Content.ReadAsStringAsync();
         var total = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         return new Round(total, [.. PartSink], [.. CommandSink]);
     }
