@@ -97,6 +97,7 @@ In the panel open **Pool Manager**, choose the pool that lists your site, open *
 | `ConnectionStrings__Postgres` | the connection string from step 3 |
 | `Jwt__SigningKey` | the key from step 5 |
 | `Site__Domain` | your bare domain, `global-webnet.com`. It decides the allowed browser origins and the addresses `https://api.global-webnet.com/` and `https://mcp.global-webnet.com/` |
+| `Proxy__Trusted` | only when a CDN is in front: its address ranges, see step 8 |
 | `Anthropic__ApiKey` | optional; only for "Ask Claude" on an exception |
 | `ClientSecret__ClaudeAuthor` | optional; one random secret per machine client you switch on. No secret, no access |
 
@@ -106,6 +107,7 @@ In the panel open **Pool Manager**, choose the pool that lists your site, open *
 |---|---|
 | `Jwt__SigningKey` | **exactly** the API's value |
 | `Site__Domain` | `global-webnet.com` |
+| `Proxy__Trusted` | the same value as the API's, only when a CDN is in front |
 
 The client site is plain files and needs no settings.
 
@@ -153,7 +155,19 @@ The first three are the client site's user, the next two the API's, the last two
 2. **Find out where the domain's DNS really lives before you edit anything.** A domain moved through your host can already be delegated to a CDN even while the host's own DNS screen looks active; editing a zone nobody asks changes nothing.
 3. Point each name at the hosting account as the panel shows, then request the free certificate for each name and wait until the panel shows it installed.
 
-A free certificate needs the name to resolve straight to your server (a plain record, no proxy in front) and the site root to answer. If you would rather put a CDN in front for the certificate, read [the CDN notes in the install guide](https://github.com/BillKrat/ai-research-blog/blob/main/docs/Claude-install-guide-smarterasp.md) first: a CDN in its default mode encrypts only to the visitor and then speaks plain http to your server, which loops the https redirect and breaks sign-in, so use a mode that encrypts to the server, and set `Proxy__Trusted` on the API to the CDN's published ranges. *(Run on a CDN for the api and mcp names on a second domain; not yet proved end to end.)*
+A free certificate from your host needs the name to resolve straight to your server (a plain record, no proxy in front) and the site root to answer. If you would rather let a CDN such as Cloudflare provide the https, you can, but one extra setting is then **required** on the API and the MCP site, or both stop working:
+
+**What goes wrong without it.** A CDN in its default mode ("Flexible" on Cloudflare) encrypts only between the visitor and the CDN and then talks plain http to your server. The app sees an http request, redirects to https, the CDN fetches over http again, and the address redirects to itself forever. The `curl` check in step 9 shows it as a `307` whose `Location` is the address you asked for.
+
+**The fix.** Tell the app which addresses are your CDN, and it takes the visitor's address and scheme from the CDN's own headers and from nobody else. On the API pool **and** the MCP pool add `Proxy__Trusted`, the CDN's published address ranges separated by commas, then restart both sites. For Cloudflare, this builds the value from its published lists (copy the result into the panel):
+
+```powershell
+(((Invoke-RestMethod https://www.cloudflare.com/ips-v4) + "`n" + (Invoke-RestMethod https://www.cloudflare.com/ips-v6)) -split '\s+' | Where-Object { $_ }) -join ','
+```
+
+Keep the list current: a range you leave out is simply not trusted, and a range you add wrongly lets that network choose its own address, so list only the CDN's. Leave `Proxy__Trusted` unset when nothing sits in front of the app.
+
+This fixes the loop but not the plain-http leg between the CDN and your server. For that leg to be encrypted too, the server needs its own certificate and the CDN needs a mode that encrypts to the server ("Full"; "Full (strict)" also checks the certificate). *(We ran the first install on Flexible plus `Proxy__Trusted`, which works; the encrypted-leg setup is not yet proved.)*
 
 **Check:** `https://api.global-webnet.com` and `https://mcp.global-webnet.com` open without a certificate warning (before the first deploy the page may be empty or an error; the certificate is what you are checking).
 
@@ -227,11 +241,13 @@ Merge to `main`; the gate tests, then the workflows deploy the part whose files 
 - **Writing into the wrong folder.** A scoped FTP user already starts in its own folder; a remote path like `/api/` creates `/api/api/`.
 - **Replacing files on a running site:** the app holds its files open. Upload `app_offline.htm`, replace the files, then delete it (the workflows do exactly this).
 - **Read the logs first.** `logs/` on the API site holds `stdout_*.log`, `startup-*.log` and then `webapi-*.log` once it runs. An API that shows a "reporting app" page names the missing setting.
-- **A CDN in default mode breaks sign-in** (see step 8).
+- **A CDN in front without `Proxy__Trusted` loops every api and mcp address** with a `307` to itself (see step 8).
 - **The free certificate allowance can run out.** If a request is not queued, look at the SSL page in the panel before you move DNS.
 - **A tab left open on the old version may fail to load a page once after a deploy.** The client reloads itself when that happens.
 - **Sign-in answers 500:** the API cannot reach the database; check step 3, especially the port.
 
 ## What the first run changed
 
-*(Filled in as the first start-to-finish run reports back.)*
+- **2026-12-18, first install on a new domain (orderofthecross.net, Cloudflare in front of all three names).** The three sites were already deployed and healthy on their temporary addresses, but the real `api.` and `mcp.` names answered a `307` to themselves. Cause: Cloudflare in Flexible mode. Fix: `Proxy__Trusted` on the API and MCP pools (now in step 6 and step 8). Both names answered `200` within a minute of the restart, and the API then returned the new site's own title for its real host name.
+- The first attempt to set a pool variable on the MCP site failed once with "the hosting service did not complete the operation"; retrying it succeeded. If a pool setting does not stick, check the panel and set it again.
+- More corrections follow as the remaining steps (GitHub variables and secrets, the first workflow deploy) are run.
