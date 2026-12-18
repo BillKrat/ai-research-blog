@@ -26,8 +26,12 @@ namespace AiBlogResearch.WebApi.HostTests;
 /// </summary>
 public sealed class StartupBenchmark(ITestOutputHelper output)
 {
-    private const int ColdRounds = 15;
-    private const int WarmRounds = 30;
+    // STARTUP_BENCH_COLD / STARTUP_BENCH_WARM lower the rounds for a remote store (a cold read there takes seconds and loads a shared database)
+    private static readonly int ColdRounds = Rounds("STARTUP_BENCH_COLD", 15);
+    private static readonly int WarmRounds = Rounds("STARTUP_BENCH_WARM", 30);
+
+    private static int Rounds(string name, int fallback) =>
+        int.TryParse(Environment.GetEnvironmentVariable(name), out var n) && n > 0 ? n : fallback;
 
     private static readonly ConcurrentQueue<(string Path, double Ms)> PartSink = new();
     private static readonly ConcurrentQueue<(string Statement, double Ms)> CommandSink = new();
@@ -62,7 +66,9 @@ public sealed class StartupBenchmark(ITestOutputHelper output)
             builder.UseSetting("Jwt:Issuer", "bench");
             builder.UseSetting("Jwt:Audience", "bench");
             builder.UseSetting("Jwt:SigningKey", "0123456789abcdef0123456789abcdef0123456789abcdef");
-            builder.UseSetting("Tenancy:CacheSeconds", "0");
+            // Tenancy:CacheSeconds stays at its default (60): the tenant of a host is remembered, as in production.
+            // The slow-request recorder is off: against the live store it would write this run's slow requests into the production exception log (it did, once, on the first live run).
+            builder.UseSetting("Performance:Enabled", "false");
             builder.ConfigureTestServices(services =>
             {
                 // time every part of the answer without touching the code under test
