@@ -87,6 +87,28 @@ The application is live at [www.global-webnet.com](https://www.global-webnet.com
   `blog-reader`, `admin`), and a WPF desktop client shows the same entities through the same API.
 - A legacy mode reads a BlogEngine SQL database through the same interfaces, for migration.
 
+## Collaboration Chat
+
+Open a saved item in Admin > Collaboration and select **Collaboration Chat**. Both
+Collaboration read and write rights are required. Without an AI provider, you can
+take local notes and save a summary as an ordinary comment. Hide the panel to keep
+working on the same screen. Reloading, signing out or leaving the item discards
+unsaved chat. Chat cannot approve an item or publish a post.
+
+When AI is enabled, **Send** and **Draft summary** share the chat with the configured
+provider, whose retention and charges may apply. Including saved item context and
+recent replies is on by default. Open **Review AI context** to see exactly what will
+be added, exclude sections or edit the text. The preview warns when text is truncated.
+Turn off **Include saved item and recent replies** to stop attaching that snapshot;
+earlier messages may still quote it. Unsaved form edits, repository files and coding
+sessions are not attached.
+
+To enable AI, configure `CollaborationChat__Provider` (OpenAI or Anthropic),
+`CollaborationChat__Model` and `CollaborationChat__ApiKey` on the Web API and restart it.
+Keep the key in the server secret store. `CollaborationChat__CallsPerHour` controls the
+per-process limit (default 20; zero disables AI). For local review on Windows and macOS,
+see the [developer guide](tools/LocalReview/README.md).
+
 ## Run it locally
 
 ```bash
@@ -99,17 +121,11 @@ The solution also references the sibling `Adventures.Foundation` repository by r
 it next to this one on the same branch. Live-Postgres tests are opt-in and need a `ConnectionStrings:Postgres`
 user-secret. `LocalTriage.slnx` starts just the two APIs with no Aspire.
 
-## Built with Claude Code
+## Collaboration
 
-The application was built with [Claude Code](https://claude.com/claude-code): a person sets the direction,
-tests and approves, and Claude writes the code and the tests, merges and deploys on request, and checks the
-live site afterwards. GitHub Copilot contributes under the same rules. Once the blog could do it, the
-project started using its own features for the work: reviews happen in Admin > Collaboration, posts arrive
-as drafts through the MCP server, and production exceptions are read through the diagnostics tools.
-
-The rules that make this work (tests first, rights not roles, secrets never in a prompt or a commit, an AI
-proposes and a person decides) are written down in [AGENTS.md](AGENTS.md), the context file every AI session
-reads first.
+The team has used Claude Code and GitHub Copilot to build this project.
+The application supports reviews in Admin > Collaboration, draft posts through
+the MCP server and production diagnostics.
 
 ## Architecture
 
@@ -127,10 +143,9 @@ reads first.
 The diagram is also the target design. The vault in front of the tools, the file system tools and an MCP
 web API inside the legacy site are not built yet.
 
-## Not for regulated use
-
-This software is a general-purpose starter kit. It is **not designed, validated or licensed for regulated use**: health care and life sciences (including clinical or other human-subjects research), financial services, safety-critical or critical-infrastructure systems, government or defence compliance regimes, or any setting that needs a validated system, an audit trail, electronic signatures or a compliance certification. It has no regulatory approval and makes no compliance claim, and it keeps no audit trail. Production use in a regulated field is outside the licence, and no commercial licence is offered for it. We also do not accept contributions whose purpose is to make it usable in a regulated environment (see [CONTRIBUTING.md](CONTRIBUTING.md)), so please do not spend effort on that. The exact terms are in [NOTICE](NOTICE) (Regulatory disclaimer and field of use) and the Additional Use Grant in [LICENSE](LICENSE).
-
 ## License
 
-Source-available under the Business Source License 1.1, with an additional use grant for small operators, changing to AGPL-3.0 after four years. Read [LICENSE](LICENSE) and [NOTICE](NOTICE) for the exact terms; they govern, not this summary.
+Available under the [MIT License](LICENSE). See [NOTICE](NOTICE) for attribution.
+This general-purpose starter kit has no regulatory certification.
+
+[Contributions](CONTRIBUTING.md) are welcome.

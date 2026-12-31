@@ -21,7 +21,7 @@ Draft for the human to edit and publish. No version tag exists and none is creat
 - **Several blogs per domain, subscriptions, themes and the schema site are not in this beta.** One blog per install; several domains may point at it.
 - **The editor is TinyMCE 6.8.6.** Newer TinyMCE versions are under a different licence; the project stays on 6.8.6 for now (human decision, 2026-11-24). Content is cleaned on the server when saved and again when shown; keep the sanitiser plug-in on (the Plugins page warns if you switch it off).
 - **Counts in the menu and on the Dashboard may lag by up to five seconds** after you approve something.
-- **Not for regulated use.** The software keeps no audit trail and must not be used where one is required (see NOTICE and the licence).
+- **Audit trail.** This release does not provide a compliance audit trail.
 - **Give people the smallest role that works.** For feedback testers, create a role with only `admin.access`, `collaboration.read` and `collaboration.write`: they see the Collaboration screen and nothing else.
 
 ## Security notes

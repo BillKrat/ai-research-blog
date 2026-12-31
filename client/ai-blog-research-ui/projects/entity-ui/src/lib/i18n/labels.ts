@@ -10,6 +10,16 @@ import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
  */
 export const LABELS = {
   add: 'Add',
+  chatToggle: 'Collaboration Chat',
+  chatHide: 'Hide chat',
+  chatStop: 'Stop response',
+  chatSummary: 'Draft summary',
+  chatNote: 'Add local note',
+  chatClear: 'Clear discussion',
+  chatPost: 'Add as Comment',
+  chatSharingHelp: 'What does the AI receive?',
+  chatSharingClose: 'Close',
+  chatDiscardContextEdits: 'Discard edits and use saved sections',
   askAgain: 'Ask again',
   askClaude: 'Ask Claude',
   asking: 'Asking Claude...',

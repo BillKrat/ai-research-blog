@@ -57,6 +57,8 @@
     <Project Path="../Adventures.Foundation/apps/Adventures.Browser.Host/Adventures.Browser.Host.csproj" />
   </Folder>
   <Folder Name="/AIBlogResearch/">
+    <Project Path="tools/LocalReview/LocalReview.csproj" />
+    <Project Path="src/AiBlogResearch.Review/AiBlogResearch.Review.csproj" />
     <Project Path="src/AiBlogResearch.AppHost/AiBlogResearch.AppHost.csproj" />
     <Project Path="src/AiBlogResearch.ServiceDefaults/AiBlogResearch.ServiceDefaults.csproj" />
     <Project Path="client/ai-blog-research-ui/ai-blog-research-ui.client.esproj">
@@ -66,6 +68,7 @@
     <Project Path="src/AiBlogResearch.WebApi/AiBlogResearch.WebApi.csproj" />
   </Folder>
   <Folder Name="/AIBlogResearch/Tests/">
+    <Project Path="test/LocalReview.Tests/LocalReview.Tests.csproj" />
     <Project Path="test/AiBlogResearch.WebApi.Tests/AiBlogResearch.WebApi.Tests.csproj" />
     <Project Path="test/AiBlogResearch.WebApi.HostTests/AiBlogResearch.WebApi.HostTests.csproj" />
   </Folder>
