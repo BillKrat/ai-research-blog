@@ -1,12 +1,19 @@
-name: Deploy Angular to global-webnet.com
+name: Deploy split site (Web API then Angular)
 
 on:
   push:
     branches: [main]
     paths:
       - "client/ai-blog-research-ui/**"
+      - "src/AiBlogResearch.WebApi/**"
+      - "src/AiBlogResearch.ServiceDefaults/**"
       - ".github/workflows/deploy-angular.yml"
+      - ".github/workflows/deploy-webapi.yml"
   workflow_dispatch: {}
+
+concurrency:
+  group: split-site-deploy
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -16,9 +23,15 @@ jobs:
     with:
       suite: client
 
-  build-and-deploy:
+  deploy-api:
     if: ${{ vars.DEPLOY_MODE != 'single' }}
     needs: test
+    uses: ./.github/workflows/deploy-webapi.yml
+    secrets: inherit
+
+  build-and-deploy:
+    if: ${{ vars.DEPLOY_MODE != 'single' }}
+    needs: deploy-api
     runs-on: ubuntu-latest
     defaults:
       run:

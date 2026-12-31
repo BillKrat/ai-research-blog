@@ -4,7 +4,7 @@ name: Deploy single site (API serves the client)
 # address (a temporary dtempurl.com address while evaluating, a real domain later) is the entire install: no api. site, no cross-origin calls.
 #
 # Turn it on with the repository variable DEPLOY_MODE=single. Unset (the default, and how this project's own split www and api. deployment runs), the two split workflows
-# (deploy-webapi.yml and deploy-angular.yml) run and this one is skipped.
+# run through deploy-angular.yml (API first) and this one is skipped.
 #
 # The one site's FTP account goes in the API FTP secrets (SMARTERASP_FTP_SERVER, SMARTERASP_API_FTP_USERNAME, SMARTERASP_API_FTP_PASSWORD).
 # Optional repository variable SITE_URL: the address to smoke-test, for example https://your-account-site6.dtempurl.com (default https://<SITE_DOMAIN>).

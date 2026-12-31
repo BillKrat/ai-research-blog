@@ -1,13 +1,8 @@
 name: Deploy WebApi to api.global-webnet.com
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/AiBlogResearch.WebApi/**"
-      - "src/AiBlogResearch.ServiceDefaults/**"
-      - ".github/workflows/deploy-webapi.yml"
   workflow_dispatch: {}
+  workflow_call: {}
 
 jobs:
   test:
@@ -16,10 +11,14 @@ jobs:
     uses: ./.github/workflows/test.yml
     with:
       suite: api
+    secrets: inherit
 
   build-and-deploy:
     if: ${{ vars.DEPLOY_MODE != 'single' }}
     needs: test
+    concurrency:
+      group: split-site-api-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

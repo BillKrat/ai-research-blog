@@ -18,6 +18,14 @@ parser.add_argument('--pg-bin', type=Path, default=Path('C:/Program Files/Postgr
 args = parser.parse_args()
 if not (args.web / 'index.html').is_file() or not (args.api / 'AiBlogResearch.WebApi.dll').is_file():
     parser.error('Expected published API and built browser assets')
+browser_env = os.environ.copy()
+if not browser_env.get('PLAYWRIGHT_CORE'):
+    resolved = subprocess.run(['node', '-p', "require.resolve('playwright-core')"],
+                              cwd=Path.cwd(), capture_output=True, text=True, encoding='utf-8')
+    if resolved.returncode:
+        parser.error('Cannot resolve playwright-core in the invoking Angular workspace; '
+                     'install it there or set PLAYWRIGHT_CORE to its absolute path.')
+    browser_env['PLAYWRIGHT_CORE'] = resolved.stdout.strip()
 with tempfile.TemporaryDirectory(prefix='evolution-db-review-') as temp:
     root = Path(temp)
     db = root / 'db'
@@ -59,7 +67,8 @@ with tempfile.TemporaryDirectory(prefix='evolution-db-review-') as temp:
                 url = match[1]
                 with urlopen(url + '/health', timeout=15) as health:
                     assert health.status == 200
-                subprocess.run(['node', Path(__file__).with_name('review.mjs').resolve(), url, '--windows-tags'], cwd=root, check=True)
+                subprocess.run(['node', Path(__file__).with_name('review.mjs').resolve(), url, '--windows-tags'],
+                               cwd=root, env=browser_env, check=True)
             finally:
                 proc.terminate()
                 proc.wait(timeout=20)

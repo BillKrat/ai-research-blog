@@ -1,6 +1,6 @@
 name: Tests
 
-# The gate before every deploy (review finding F-6). The three deploy workflows call this one and only deploy when it passes; it also runs
+# The gate before every deploy (review finding F-6). Deploy workflows call this one and only deploy when it passes; it also runs
 # on every push to a branch other than main and on pull requests, so a branch proves itself before it is merged. It deploys nothing.
 on:
   push:
@@ -42,6 +42,8 @@ jobs:
           dotnet test test/AiBlogResearch.WebApi.Tests -c Release
           dotnet test test/AiBlogResearch.WebApi.HostTests -c Release
           dotnet test test/LegacyImport.Tests -c Release
+      - name: Test local review tooling
+        run: dotnet test test/LocalReview.Tests -c Release
 
   mcp:
     if: ${{ inputs.suite == '' || inputs.suite == 'mcp' }}
