@@ -92,7 +92,7 @@ export class EntityApiService {
   }
 
   /** Runs a server-offered action on an entity (publish, unpublish): a POST to the link the server supplied. */
-  runAction<T = void>(link: string): Observable<T> {
-    return this.http.post<T>(`${this.apiUrl}${link}`, {});
+  runAction<T = void>(link: string, body: object = {}): Observable<T> {
+    return this.http.post<T>(`${this.apiUrl}${link}`, body);
   }
 }

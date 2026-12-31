@@ -75,6 +75,21 @@
       <ng-container [ngTemplateOutlet]="actionBar" [ngTemplateOutletContext]="{ $implicit: true }" />
     </adv-page-header>
 
+    @if (abandonAction()) {
+      <form aria-label="Abandon collaboration item" (submit)="$event.preventDefault(); submitAbandon(abandonReason.value)">
+        <p>Remove this item from the active queue without approving it. Its conversation will be kept.</p>
+        <label for="abandon-reason">Reason (include a replacement link if relevant)</label>
+        <textarea id="abandon-reason" #abandonReason rows="3" required maxlength="500" [disabled]="abandoning()"></textarea>
+        @if (abandonErrors().length) {
+          <div class="admin-entity__error" role="alert">
+            @for (message of abandonErrors(); track message) { <p>{{ message }}</p> }
+          </div>
+        }
+        <button mat-icon-button type="submit" [disabled]="abandoning()" [matTooltip]="'apply' | label" [attr.aria-label]="'apply' | label"><mat-icon>archive</mat-icon></button>
+        <button mat-icon-button type="button" [disabled]="abandoning()" (click)="abandonAction.set(null)" [matTooltip]="'cancel' | label" [attr.aria-label]="'cancel' | label"><mat-icon>close</mat-icon></button>
+      </form>
+    }
+
     @if (justAdded(); as name) {
       <p class="admin-entity__status" role="status">Added “{{ name }}”. Type the next one, or go back to the list.</p>
     }

@@ -95,6 +95,12 @@ take local notes and save a summary as an ordinary comment. Hide the panel to ke
 working on the same screen. Reloading, signing out or leaving the item discards
 unsaved chat. Chat cannot approve an item or publish a post.
 
+A human with Collaboration review rights can **Abandon** an open Research item or a
+Developer item awaiting review or changes. Enter a reason and, if useful, a link to
+its replacement. This does not approve the item or change its previous state or
+conversation. Use **Queue → Abandoned** to find it and **Reopen abandoned item** to
+return it to the active queue. Work that is only deferred should stay active.
+
 When AI is enabled, **Send** and **Draft summary** share the chat with the configured
 provider, whose retention and charges may apply. Including saved item context and
 recent replies is on by default. Open **Review AI context** to see exactly what will
