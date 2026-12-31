@@ -173,15 +173,14 @@ This fixes the loop but not the plain-http leg between the CDN and your server. 
 
 ## 9. First deploy
 
-Run the tests first. Push a branch, or from your fork run the Tests workflow, and wait for three green jobs (API, MCP and client). Then deploy in this order, MCP, API, client:
+Run the tests first. Push a branch in your fork and wait for three green jobs (API, MCP and client). In split-site mode, run the MCP deploy, then the coordinated Web API and Angular deploy:
 
 ```powershell
 gh workflow run deploy-mcp.yml --ref main --repo <you>/ai-research-blog
-gh workflow run deploy-webapi.yml --ref main --repo <you>/ai-research-blog
 gh workflow run deploy-angular.yml --ref main --repo <you>/ai-research-blog
 ```
 
-Each workflow tests first and then uploads. The API and MCP deploys put the site offline for a moment (`app_offline.htm`) and end by checking `https://api.global-webnet.com/api/health`, so a deploy that "succeeds" while the app returns 500 shows up as a red run. After this, every merge to `main` deploys only the part whose files changed.
+Each workflow tests first and then uploads. The API and MCP deploys put their sites offline briefly (`app_offline.htm`) and check health after bringing them back online. The split-site workflow uploads Angular only after the Web API deploy and health check succeed. A merge to app `main` that changes the client, Web API, or shared service defaults triggers the split-site workflow. A Foundation-only merge does not trigger an app workflow: merge Foundation first, then dispatch `deploy-angular.yml` for both sites or `deploy-webapi.yml` for an API-only release.
 
 **Check:** all three runs are green, and
 

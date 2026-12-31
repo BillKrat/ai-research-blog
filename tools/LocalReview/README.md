@@ -162,6 +162,8 @@ The smoke test opens the built admin route in a fresh headless Chrome session. B
 
 Start in the Windows-local Angular workspace after the development build. Install PostgreSQL 17 (including its bin tools), Python 3, Node, .NET 10 ASP.NET Core runtime and Chrome. Supply the framework-dependent review API publish folder. This run reused the existing published API files via M: and executed the API, PostgreSQL and Chrome on Windows.
 
+If `playwright-core` is installed in that Angular workspace, leave `PLAYWRIGHT_CORE` unset. The launcher resolves it before switching to the disposable directory. Otherwise set `PLAYWRIGHT_CORE` to the absolute package directory or entry file, as in the Parallels example below.
+
 ~~~powershell
 $reviewTools = 'M:\Dev\repos\ai-research-blog\tools\LocalReview'
 $publish = 'M:\Library\Application Support\Evolution\MacReview\api'
