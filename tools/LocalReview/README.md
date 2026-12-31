@@ -43,7 +43,7 @@ For a live review in a shell with the CLI and a selected local session:
 ```powershell
 & {
   'How does this client distinguish a draft from a saved comment?'
-  git show 40208d2:client/ai-blog-research-ui/projects/collaboration/src/lib/components/conversation/collaboration-chat.ts
+	git show HEAD:client/ai-blog-research-ui/projects/collaboration/src/lib/components/conversation/collaboration-chat.ts
 } | dotnet run --no-build --project tools/LocalReview -- codex
 ```
 
@@ -56,7 +56,7 @@ the session variable for the check and restores it afterward.
 ```sh
 {
   echo 'How does this client distinguish a draft from a saved comment?'
-  git show 40208d2:client/ai-blog-research-ui/projects/collaboration/src/lib/components/conversation/collaboration-chat.ts
+	git show HEAD:client/ai-blog-research-ui/projects/collaboration/src/lib/components/conversation/collaboration-chat.ts
 } | dotnet run --no-build --project tools/LocalReview -- codex
 ```
 
