@@ -1,4 +1,10 @@
 <section class="conversation" aria-label="Conversation">
+  @if (base() === 'collaboration') {
+    @for (id of [postId()]; track id) {
+      <adv-collaboration-chat [saved]="saved()" [itemId]="id" [titleText]="itemTitle()" [body]="itemBody()"
+        [entries]="entries()" (posted)="appendComment($event)" />
+    }
+  }
   <h3>Conversation</h3>
 
   @for (message of errors(); track message) {

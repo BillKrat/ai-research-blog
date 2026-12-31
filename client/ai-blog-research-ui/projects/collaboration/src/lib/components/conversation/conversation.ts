@@ -1,6 +1,8 @@
+import type { EntityDataModel } from '@adventures/core';
 // Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
+import { CollaborationChat } from './collaboration-chat';
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, effect, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,7 +23,7 @@ import { ConversationBase, ConversationEntry, ConversationService } from '../../
  */
 @Component({
   selector: 'adv-conversation',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, LabelPipe, MarkdownContent],
+  imports: [CollaborationChat, DatePipe, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, LabelPipe, MarkdownContent],
   templateUrl: './conversation.html',
   styleUrl: './conversation.scss',
 })
@@ -31,6 +33,9 @@ export class Conversation {
   private readonly media = inject(MediaService);
   private readonly host = inject(ElementRef<HTMLElement>);
 
+  readonly saved = input<EntityDataModel>();
+  readonly itemTitle = input('');
+  readonly itemBody = input('');
   readonly postId = input.required<string>();
   /** Whether the conversation hangs under a post or a collaboration item (selects the API route). */
   readonly base = input<ConversationBase>('posts');
@@ -314,14 +319,27 @@ export class Conversation {
     this.sending.set(false);
   }
 
+  private readonly chat = viewChild(CollaborationChat);
+
+  openChat(): void {
+    this.chat()?.open();
+  }
+
+  protected appendComment(comment: ConversationEntry): void {
+    this.entries.update(entries => [...entries, comment]);
+  }
+
   private load(postId: string): void {
+    this.entries.set([]);
     this.restoreDraft();
     this.previewing.set(false);
     this.replyKind = 'Comment';
     this.editing.set(null);
     this.errors.set([]);
     this.conversation.list(postId, this.base()).subscribe({
-      next: (all) => this.entries.set(all),
+      next: (all) => {
+        if (this.postId() === postId) this.entries.set(all);
+      },
       error: (error) => this.errors.set(describeApiError(error, 'Could not load the conversation.')),
     });
   }

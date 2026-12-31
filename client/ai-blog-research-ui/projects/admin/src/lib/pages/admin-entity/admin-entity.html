@@ -46,6 +46,9 @@
           </a>
         }
         @if (hasConversation && conversationBase === 'collaboration') {
+          <button mat-icon-button type="button" (click)="conversation()?.openChat()" [matTooltip]="'chatToggle' | label" [attr.aria-label]="'chatToggle' | label">
+            <mat-icon>forum</mat-icon>
+          </button>
           <button mat-icon-button type="button" (click)="popOutSteps()" [matTooltip]="'popOutSteps' | label" [attr.aria-label]="'popOutSteps' | label">
             <mat-icon>open_in_new</mat-icon>
           </button>
@@ -121,7 +124,7 @@
     }
 
     @if (hasConversation) {
-      <adv-conversation [postId]="form.entity.entityId" [base]="conversationBase" [actions]="form.actions ?? []" (changed)="reload()" />
+      <adv-conversation [saved]="form.entity" [itemTitle]="form.entity.values['Title'] ?? ''" [itemBody]="form.entity.values['Content'] ?? ''" [postId]="form.entity.entityId" [base]="conversationBase" [actions]="form.actions ?? []" (changed)="reload()" />
     }
 
     <div class="admin-entity__bottom">

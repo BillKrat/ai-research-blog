@@ -43,6 +43,7 @@ export class AdminEntity implements OnInit {
   protected readonly saveState = signal<SaveState>('idle');
   protected readonly saveErrors = signal<string[]>([]);
 
+  protected readonly conversation = viewChild(Conversation);
   private readonly entityForm = viewChild(EntityForm);
 
   private link = '';

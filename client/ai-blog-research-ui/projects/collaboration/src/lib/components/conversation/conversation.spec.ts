@@ -71,6 +71,8 @@ describe('Conversation', () => {
 });
 
 describe('Conversation quick replies', () => {
+  beforeEach(() => globalThis.localStorage?.removeItem('adv.reply-draft.posts.p1'));
+
   const actions = [
     { name: 'approve', label: 'Approve', link: '/api/posts/p1/approve' },
     { name: 'request-changes', label: 'Request changes', link: '/api/posts/p1/request-changes' },

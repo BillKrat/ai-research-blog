@@ -1,0 +1,91 @@
+<button mat-stroked-button type="button" (click)="open()" [matTooltip]="'chatToggle' | label" [attr.aria-label]="'chatToggle' | label" [attr.aria-expanded]="visible()">
+  <mat-icon>forum</mat-icon> {{ 'chatToggle' | label }}
+</button>
+@if (visible()) {
+  <aside aria-label="Collaboration Chat" (keydown.escape)="visible.set(false)">
+    <header>
+      <strong>Collaboration Chat</strong>
+      <button type="button" mat-icon-button [disabled]="!!busy()" (click)="clear()" [matTooltip]="'chatClear' | label" [attr.aria-label]="'chatClear' | label"><mat-icon>delete_outline</mat-icon></button>
+      <button type="button" mat-icon-button (click)="visible.set(false)" [matTooltip]="'chatHide' | label" [attr.aria-label]="'chatHide' | label"><mat-icon>close</mat-icon></button>
+    </header>
+    <div class="workspace">
+      <p class="topic">Discussing this Collaboration item</p>
+      <h3>{{ titleText() }}</h3>
+      <p>Chat clears when you leave or reload. Hide this panel to keep working. Only a comment you submit joins the conversation.</p>
+      @if (settings(); as config) {
+        @if (config.enabled) {
+          <p class="notice">Send and Draft summary share this chat with <strong>{{ config.provider }} · {{ config.model }}</strong>. Provider charges and retention may apply.</p>
+          <div class="sharing">
+            <label><input type="checkbox" [checked]="includeContext" [disabled]="!!busy()" (change)="selectContext($any($event.target).checked)" /> Include saved item and recent replies</label>
+            <button type="button" mat-icon-button aria-label="What does the AI receive?" (click)="help.showModal()"><mat-icon>info_outline</mat-icon></button>
+          </div>
+          <dialog #help aria-labelledby="sharing-title" (keydown.escape)="$event.stopPropagation()">
+            <h2 id="sharing-title">What does {{ config.provider }} receive?</h2>
+            <table>
+              <thead><tr><th scope="col">Information</th><th scope="col">Off</th><th scope="col">On</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Current chat history</th><td>Yes</td><td>Yes</td></tr>
+                @for (row of ['Title and content, including test steps', 'Sources and findings', 'Branch and repository names', 'Item details, approval and tags', 'Recent replies']; track row) {
+                  <tr><th scope="row">{{ row }}</th><td>No</td><td>Yes*</td></tr>
+                }
+                <tr><th scope="row">Unsaved form edits</th><td>No</td><td>No</td></tr>
+                <tr><th scope="row">Repository files or coding session</th><td>No</td><td>No</td></tr>
+              </tbody>
+            </table>
+            <p>* Only the text in Review AI context goes with your chat. You can exclude sections or edit the text. The limit is 16,000 characters. Recent replies take priority over older ones.</p>
+            <p>Turning this off stops adding context to future requests. Earlier chat messages may still quote it.</p>
+            <button type="button" mat-flat-button (click)="help.close()">Close</button>
+          </dialog>
+          @if (includeContext) {
+            @if (custom !== null) { <p>Using your edited copy. New replies won’t be added automatically.</p> }
+            @else if (preview().warnings.length) { <p class="warning">{{ preview().warnings.join(' · ') }}</p> }
+            <details>
+              <summary>Review AI context · {{ context.length }} / 16,000</summary>
+              @if (custom === null) {
+                @for (name of preview().names; track name) {
+                  <label><input type="checkbox" [checked]="!excluded().has(name)" [disabled]="!!busy()" (change)="toggle(name)" /> {{ name }}</label>
+                }
+              } @else {
+                <button type="button" mat-button [disabled]="!!busy()" (click)="custom = null">Discard edits and use saved sections</button>
+              }
+              <label>Text sent with your chat
+                <textarea rows="7" [ngModel]="context" (ngModelChange)="custom = $event" [disabled]="!!busy()" maxlength="16000"></textarea>
+              </label>
+            </details>
+          }
+        } @else {
+          <p class="notice">Local notes only. AI is off. Collect ideas here and write your own summary below.</p>
+        }
+        <div role="log" aria-label="Discussion">
+          @for (turn of turns(); track $index) {
+            <article [class.mine]="turn.role === 'user'"><strong>{{ turn.role === 'user' ? 'You' : config.provider }}</strong>{{ turn.text }}</article>
+          }
+        </div>
+        @if (pending()) { <article>{{ pending() }}</article> }
+        <label>{{ config.enabled ? 'Message' : 'Local note' }}
+          <textarea [(ngModel)]="message" rows="3" [disabled]="!!busy()" maxlength="8000"></textarea>
+        </label>
+        <div class="actions">
+          @if (busy() === 'summary' || busy() === 'answer') {
+            <button type="button" mat-stroked-button (click)="stop()" [matTooltip]="'chatStop' | label" [attr.aria-label]="'chatStop' | label"><mat-icon>stop</mat-icon> {{ 'chatStop' | label }}</button>
+          } @else {
+            @let action = config.enabled ? 'send' : 'chatNote';
+            <button type="button" mat-flat-button (click)="send()" [disabled]="!!busy() || !message.trim()" [matTooltip]="(config.enabled ? 'send' : 'chatNote') | label" [attr.aria-label]="(config.enabled ? 'send' : 'chatNote') | label"><mat-icon>send</mat-icon> {{ action | label }}</button>
+            @if (config.enabled) {
+              <button type="button" mat-stroked-button (click)="send(true)" [disabled]="!!busy() || !turns().length" [matTooltip]="'chatSummary' | label" [attr.aria-label]="'chatSummary' | label"><mat-icon>summarize</mat-icon> {{ 'chatSummary' | label }}</button>
+            }
+          }
+        </div>
+        <p role="status" class="feedback">{{ feedback() || (busy() === 'answer' ? 'Waiting for a reply…' : busy() === 'summary' ? 'Drafting summary…' : '') }}</p>
+        <hr />
+        <label>Review your comment
+          <textarea rows="5" [(ngModel)]="summary" maxlength="8000" [disabled]="!!busy()" placeholder="Capture conclusions, tradeoffs and open questions"></textarea>
+        </label>
+        <button type="button" mat-stroked-button (click)="post()" [disabled]="!!busy() || !summary.trim()" [matTooltip]="'chatPost' | label" [attr.aria-label]="'chatPost' | label"><mat-icon>add_comment</mat-icon> {{ 'chatPost' | label }}</button>
+      } @else if (!feedback()) {
+        <p>Checking chat settings…</p>
+      }
+      @if (!settings() && feedback()) { <p role="alert">{{ feedback() }}</p> }
+    </div>
+  </aside>
+}
