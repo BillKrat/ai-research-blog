@@ -89,27 +89,25 @@ The application is live at [www.global-webnet.com](https://www.global-webnet.com
 
 ## Collaboration Chat
 
-Open a saved Collaboration item and select the speech bubbles in the toolbar. Both
-Collaboration read and write rights are required. With the default settings you can
-collect local notes, edit a summary and select **Add as Comment**. This saves one
-ordinary comment under your signed-in name. It cannot approve an item or publish a post.
-Hide the panel to continue later on the same screen. Reloading, signing out or leaving
-the item discards the discussion and any unposted summary.
+Open a saved item in Admin > Collaboration and select **Collaboration Chat**. Both
+Collaboration read and write rights are required. Without an AI provider, you can
+take local notes and save a summary as an ordinary comment. Hide the panel to keep
+working on the same screen. Reloading, signing out or leaving the item discards
+unsaved chat. Chat cannot approve an item or publish a post.
 
-To enable AI, configure the Web API with **CollaborationChat** settings. Use the
-server secret store for the API key. The environment variable names are
-`CollaborationChat__Provider` (OpenAI or Anthropic), `CollaborationChat__Model`
-(a model supporting streaming Chat Completions or Messages, respectively) and
-`CollaborationChat__ApiKey`. Restart the API after configuration. Set
-`CollaborationChat__CallsPerHour` to configure the shared per-process limit
-(default 20, zero disables AI). No diagnostic credentials are reused.
+When AI is enabled, **Send** and **Draft summary** share the chat with the configured
+provider, whose retention and charges may apply. Including saved item context and
+recent replies is on by default. Open **Review AI context** to see exactly what will
+be added, exclude sections or edit the text. The preview warns when text is truncated.
+Turn off **Include saved item and recent replies** to stop attaching that snapshot;
+earlier messages may still quote it. Unsaved form edits, repository files and coding
+sessions are not attached.
 
-**Send** and **Draft summary** each send the discussion to the configured provider,
-which may retain content and charge for usage. Item context is off by default.
-When selected, review and edit the snapshot of the saved title, body and up to six
-recent replies before sending. It excludes unsaved editor changes. The model has
-no access to a coding session, tools or the repository. Review generated Markdown
-before saving it. Chat has no automatic approval, publishing or reporting actions.
+To enable AI, configure `CollaborationChat__Provider` (OpenAI or Anthropic),
+`CollaborationChat__Model` and `CollaborationChat__ApiKey` on the Web API and restart it.
+Keep the key in the server secret store. `CollaborationChat__CallsPerHour` controls the
+per-process limit (default 20; zero disables AI). For local review on Windows and macOS,
+see the [developer guide](tools/LocalReview/README.md).
 
 ## Run it locally
 

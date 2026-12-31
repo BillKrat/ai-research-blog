@@ -17,7 +17,7 @@
           <p class="notice">Send and Draft summary share this chat with <strong>{{ config.provider }} · {{ config.model }}</strong>. Provider charges and retention may apply.</p>
           <div class="sharing">
             <label><input type="checkbox" [checked]="includeContext" [disabled]="!!busy()" (change)="selectContext($any($event.target).checked)" /> Include saved item and recent replies</label>
-            <button type="button" mat-icon-button aria-label="What does the AI receive?" (click)="help.showModal()"><mat-icon>info_outline</mat-icon></button>
+            <button type="button" mat-icon-button [matTooltip]="'chatSharingHelp' | label" [attr.aria-label]="'chatSharingHelp' | label" (click)="help.showModal()"><mat-icon>info_outline</mat-icon></button>
           </div>
           <dialog #help aria-labelledby="sharing-title" (keydown.escape)="$event.stopPropagation()">
             <h2 id="sharing-title">What does {{ config.provider }} receive?</h2>
@@ -34,7 +34,7 @@
             </table>
             <p>* Only the text in Review AI context goes with your chat. You can exclude sections or edit the text. The limit is 16,000 characters. Recent replies take priority over older ones.</p>
             <p>Turning this off stops adding context to future requests. Earlier chat messages may still quote it.</p>
-            <button type="button" mat-flat-button (click)="help.close()">Close</button>
+            <button type="button" mat-flat-button (click)="help.close()" [matTooltip]="'chatSharingClose' | label" [attr.aria-label]="'chatSharingClose' | label"><mat-icon>close</mat-icon> {{ 'chatSharingClose' | label }}</button>
           </dialog>
           @if (includeContext) {
             @if (custom !== null) { <p>Using your edited copy. New replies won’t be added automatically.</p> }
@@ -46,7 +46,7 @@
                   <label><input type="checkbox" [checked]="!excluded().has(name)" [disabled]="!!busy()" (change)="toggle(name)" /> {{ name }}</label>
                 }
               } @else {
-                <button type="button" mat-button [disabled]="!!busy()" (click)="custom = null">Discard edits and use saved sections</button>
+                <button type="button" mat-button [disabled]="!!busy()" (click)="custom = null" [matTooltip]="'chatDiscardContextEdits' | label" [attr.aria-label]="'chatDiscardContextEdits' | label"><mat-icon>undo</mat-icon> {{ 'chatDiscardContextEdits' | label }}</button>
               }
               <label>Text sent with your chat
                 <textarea rows="7" [ngModel]="context" (ngModelChange)="custom = $event" [disabled]="!!busy()" maxlength="16000"></textarea>
