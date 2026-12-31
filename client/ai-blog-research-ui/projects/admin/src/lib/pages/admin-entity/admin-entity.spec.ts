@@ -152,6 +152,36 @@ describe('AdminEntity', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.admin-entity__onetime')).toBeNull();
   });
 
+  it('only abandons after confirmation with a reason, preserves the reason on failure, and refreshes on success', () => {
+    const { http, fixture } = setup();
+    const abandon = { name: 'abandon', label: 'Abandon', link: '/api/collaboration/p1/abandon' };
+    http.expectOne((r) => r.url.endsWith('/api/pages/new')).flush({ ...saved, actions: [abandon] });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('button[aria-label="Abandon"]')!.click();
+    fixture.detectChanges();
+    const form = root.querySelector<HTMLFormElement>('form[aria-label="Abandon collaboration item"]')!;
+    const reason = form.querySelector('textarea')!;
+    const submit = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    submit();
+    http.expectNone((r) => r.method === 'POST');
+    reason.value = '  Superseded by the new handoff  ';
+    submit();
+    const request = http.expectOne((r) => r.method === 'POST' && r.url.endsWith(abandon.link));
+    expect(request.request.body).toEqual({ reason: 'Superseded by the new handoff' });
+    request.flush(null, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+    expect(form.querySelector('[role="alert"]')).not.toBeNull();
+    expect(reason.value).toContain('Superseded');
+
+    submit();
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith(abandon.link)).flush(null);
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/pages/new')).flush(saved);
+    fixture.detectChanges();
+    expect(root.querySelector('form[aria-label="Abandon collaboration item"]')).toBeNull();
+  });
+
   it('refuses to save while a role row is chosen but not added, and says so instead of silently ignoring it', () => {
     const { http, component, fixture } = setup();
     http.expectOne((r) => r.url.endsWith('/api/pages/new')).flush(blank);

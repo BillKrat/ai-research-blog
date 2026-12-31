@@ -42,6 +42,9 @@ export class AdminEntity implements OnInit {
   protected readonly loadErrors = signal<string[]>([]);
   protected readonly saveState = signal<SaveState>('idle');
   protected readonly saveErrors = signal<string[]>([]);
+  protected readonly abandonAction = signal<EntityAction | null>(null);
+  protected readonly abandoning = signal(false);
+  protected readonly abandonErrors = signal<string[]>([]);
 
   protected readonly conversation = viewChild(Conversation);
   private readonly entityForm = viewChild(EntityForm);
@@ -89,6 +92,8 @@ export class AdminEntity implements OnInit {
   }
 
   private load(id: string): void {
+    this.abandonAction.set(null);
+    this.abandonErrors.set([]);
     this.isLoading.set(true);
     this.model.set(null);
     this.loadErrors.set([]);
@@ -178,6 +183,10 @@ export class AdminEntity implements OnInit {
         return 'thumb_up';
       case 'request-changes':
         return 'rate_review';
+      case 'abandon':
+        return 'archive';
+      case 'reopen-abandoned':
+        return 'unarchive';
       case 'set-password':
         return 'key';
       default:
@@ -289,6 +298,12 @@ export class AdminEntity implements OnInit {
   }
 
   protected runAction(action: EntityAction): void {
+    if (action.name === 'abandon') {
+      this.abandonErrors.set([]);
+      this.abandonAction.set(action);
+      return;
+    }
+
     if (action.confirm && !window.confirm(action.confirm)) {
       return;
     }
@@ -305,7 +320,41 @@ export class AdminEntity implements OnInit {
 
         this.reload();
       },
-      error: (error) => this.saveErrors.set(describeApiError(error, 'Could not do that.')),
+      error: (error) => {
+        this.saveErrors.set(describeApiError(error, 'Could not do that.'));
+        this.saveState.set('error');
+      },
+    });
+  }
+
+  protected submitAbandon(reason: string): void {
+    const action = this.abandonAction();
+    if (!action || this.abandoning()) {
+      return;
+    }
+
+    reason = reason.trim();
+    if (!reason || reason.length > 500) {
+      this.abandonErrors.set(['Enter an abandonment reason of 1 to 500 characters.']);
+      return;
+    }
+
+    this.abandoning.set(true);
+    this.abandonErrors.set([]);
+    this.api.runAction(action.link, { reason }).subscribe({
+      next: () => {
+        this.abandoning.set(false);
+        if (this.abandonAction() === action) {
+          this.abandonAction.set(null);
+          this.reload();
+        }
+      },
+      error: (error) => {
+        this.abandoning.set(false);
+        if (this.abandonAction() === action) {
+          this.abandonErrors.set(describeApiError(error, 'Could not abandon this item.'));
+        }
+      },
     });
   }
 
