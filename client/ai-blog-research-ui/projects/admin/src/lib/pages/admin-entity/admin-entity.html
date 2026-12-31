@@ -85,8 +85,8 @@
             @for (message of abandonErrors(); track message) { <p>{{ message }}</p> }
           </div>
         }
-        <button mat-stroked-button type="submit" [disabled]="abandoning()" [matTooltip]="'apply' | label" [attr.aria-label]="'apply' | label"><mat-icon>archive</mat-icon> {{ 'apply' | label }}</button>
-        <button mat-button type="button" [disabled]="abandoning()" (click)="abandonAction.set(null)" [matTooltip]="'cancel' | label" [attr.aria-label]="'cancel' | label"><mat-icon>close</mat-icon> {{ 'cancel' | label }}</button>
+        <button mat-icon-button type="submit" [disabled]="abandoning()" [matTooltip]="'apply' | label" [attr.aria-label]="'apply' | label"><mat-icon>archive</mat-icon></button>
+        <button mat-icon-button type="button" [disabled]="abandoning()" (click)="abandonAction.set(null)" [matTooltip]="'cancel' | label" [attr.aria-label]="'cancel' | label"><mat-icon>close</mat-icon></button>
       </form>
     }
 
