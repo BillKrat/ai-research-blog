@@ -83,4 +83,8 @@
     <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
+  <Project Path="../Adventures.Foundation/src/Adventures.MEF.WebApi/Adventures.MEF.WebApi.csproj" />
+  <Project Path="../Adventures.Foundation/src/Adventures.Tools.WebApi/Adventures.Tools.WebApi.csproj" />
+  <Project Path="../Adventures.Foundation/src/Adventures.Tools/Adventures.Tools.csproj" />
+  <Project Path="../Adventures.Foundation/test/Adventures.Tests/Adventures.Tests.csproj" />
 </Solution>
