@@ -19,6 +19,7 @@ public sealed class ResearchSessionHostTests
     [Fact]
     public async Task ResearchSessionRequiresPasswordAndTabProofAndCanBeRevoked()
     {
+        var rights = new TestRights();
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Data:Mode", "New");
@@ -29,7 +30,7 @@ public sealed class ResearchSessionHostTests
             builder.ConfigureTestServices(services =>
             {
                 services.AddScoped<ITenantResolver, TestTenant>();
-                services.AddScoped<IRightsResolver, TestRights>();
+                services.AddScoped<IRightsResolver>(_ => rights);
                 services.AddScoped<IUserAccountService, TestAccounts>();
             });
         });
@@ -38,6 +39,7 @@ public sealed class ResearchSessionHostTests
         var jwt = factory.Services.GetRequiredService<IJwtTokenService>();
         void UseAccessToken(string token) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         const string url = "/api/auth/research-session";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync(url)).StatusCode);
         UseAccessToken(jwt.IssueToken(subject.ToString(), [new(ClaimTypes.Name, "editor"), new(WellKnownClaims.Tenant, "a.test")]).AccessToken);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(url, new { password = "test-password" })).StatusCode);
         UseAccessToken(jwt.IssueToken(subject.ToString(), [new(ClaimTypes.Name, "admin"), new(WellKnownClaims.Tenant, "a.test")]).AccessToken);
@@ -57,6 +59,8 @@ public sealed class ResearchSessionHostTests
         Assert.Equal(token.EndsAtUtc, renewed.EndsAtUtc);
         Assert.Null(renewed.Proof);
         UseAccessToken(renewed.AccessToken);
+        rights.CanManageSettings = false;
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(url + "/renew", new { proof = token.Proof })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/whoami")).StatusCode);
     }
@@ -69,9 +73,11 @@ public sealed class ResearchSessionHostTests
 
     private sealed class TestRights : IRightsResolver
     {
+        public bool CanManageSettings { get; set; } = true;
+
         public Task<IReadOnlySet<string>> ResolveAsync(string userName, IEnumerable<string> signInRoles, string tenantId,
             CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlySet<string>>(
-                userName == "admin" ? new HashSet<string> { Rights.SettingsManage } : new HashSet<string>());
+                CanManageSettings && userName == "admin" ? new HashSet<string> { Rights.SettingsManage } : new HashSet<string>());
         public Task<IReadOnlySet<string>> ResolveIfRoleAsync(string userName, string roleId, string roleRights, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
         public Task<IReadOnlySet<string>> ResolveAcrossTenantsAsync(string userName, CancellationToken cancellationToken = default) =>

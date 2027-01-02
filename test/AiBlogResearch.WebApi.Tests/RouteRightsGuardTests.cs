@@ -66,6 +66,18 @@ public sealed class RouteRightsGuardTests
         member.GetCustomAttributes(inherit: true).Any(a => a is AdminRightsAttribute or RequireRightAttribute)
         || (member is MethodInfo && member.GetCustomAttributes(inherit: true).Any(a => a is AllowAnonymousAttribute));
 
+    private static bool HasRequiredActionGuard(MethodInfo action)
+    {
+        var controller = action.DeclaringType!;
+        if (controller != typeof(ResearchSessionController) || action.Name != nameof(ResearchSessionController.End))
+            return HasRight(action);
+
+        // The caller must be able to revoke their own session after losing Settings Manage.
+        return (controller.IsDefined(typeof(AuthorizeAttribute), inherit: true) || action.IsDefined(typeof(AuthorizeAttribute), inherit: true))
+            && !controller.IsDefined(typeof(AllowAnonymousAttribute), inherit: true)
+            && !action.IsDefined(typeof(AllowAnonymousAttribute), inherit: true);
+    }
+
     [Fact]
     public void NoRouteStillUsesTheAdministratorRolePolicy()
     {
@@ -83,7 +95,7 @@ public sealed class RouteRightsGuardTests
     {
         var unguarded = Controllers()
             .Where(c => !NotRightGuarded.ContainsKey(c.Name))
-            .Where(c => !HasRight(c) && !Actions(c).All(HasRight))
+            .Where(c => !HasRight(c) && !Actions(c).All(HasRequiredActionGuard))
             .Select(c => c.Name)
             .ToList();
 
