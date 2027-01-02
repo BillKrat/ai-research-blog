@@ -5,6 +5,14 @@ one install, extend it with plug-ins and widgets, and let an AI client draft, di
 through a built-in MCP server, while publishing and deciding stay with you. It is fully functional and
 in daily use.
 
+## Why Collaboration is at the center
+
+People build in the time they have. AI usage limits can end a productive session with little warning, and those limits may tighten. Losing the reasoning behind a decision or the next step costs time that could have gone into the work. Collaboration gives the project a durable place to keep its scope, decisions, evidence, and next action so a person or a different assistant can pick up where the last session stopped.
+
+We want that continuity in every project we build together. Keep the handoff short enough to use, update it as the work changes, and give people room to improve the process. The goal is to make better use of the time and tools available.
+
+*Amicitia pares accipit, aut pares facit.*
+
 **[About the project and how to install it](GETTING-STARTED.md):** the mission, what it costs to run, the
 `Adventures.*` starter kit behind it, and installing it on your own SmarterASP.NET account.
 

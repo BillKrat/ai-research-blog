@@ -1,7 +1,8 @@
 ﻿// Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Location } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { NavigationEnd, RoutesRecognized, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -38,7 +39,7 @@ function writeMode(key: string, mode: 'dark' | 'light'): void {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, MatBadgeModule, MatButtonModule, MatIconModule, MatMenuModule, SiteNav, WidgetZone, MatTooltipModule, LabelPipe],
+  imports: [RouterOutlet, RouterLink, DatePipe, FormsModule, MatBadgeModule, MatButtonModule, MatIconModule, MatMenuModule, SiteNav, WidgetZone, MatTooltipModule, LabelPipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -80,6 +81,10 @@ export class App implements OnInit {
 
   protected readonly isAuthenticated = this.authService.isAuthenticated;
   protected readonly username = this.authService.username;
+  protected readonly researchEndsAt = this.authService.researchEndsAt;
+  protected readonly researchBusy = signal(false);
+  protected readonly researchFailed = signal(false);
+  protected researchPassword = '';
 
   /** Active exceptions in the exception log; only ever above zero for an administrator (the server refuses everyone else). */
   protected readonly activeExceptionCount = this.adminExceptions.activeCount;
@@ -124,6 +129,30 @@ export class App implements OnInit {
   logout(): void {
     this.authService.logout();
     this.router.navigateByUrl('/');
+  }
+
+  protected openResearchSession(dialog: HTMLDialogElement): void {
+    this.researchPassword = '';
+    this.researchFailed.set(false);
+    dialog.showModal();
+  }
+
+  protected startResearchSession(dialog: HTMLDialogElement): void {
+    if (this.researchBusy() || !this.researchPassword) return;
+    this.researchBusy.set(true);
+    this.researchFailed.set(false);
+    const password = this.researchPassword;
+    this.researchPassword = '';
+    this.authService.startResearchSession(password).subscribe({
+      next: () => {
+        this.researchBusy.set(false);
+        dialog.close();
+      },
+      error: () => {
+        this.researchBusy.set(false);
+        this.researchFailed.set(true);
+      },
+    });
   }
 
   ngOnInit(): void {

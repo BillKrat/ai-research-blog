@@ -41,6 +41,8 @@ export class AdminExceptions implements OnInit, OnDestroy {
   protected readonly triage = signal<Record<string, TriageResult>>({});
   protected readonly triaging = signal<Record<string, boolean>>({});
   protected readonly copied = signal<string | null>(null);
+  protected readonly badgeCorrelationId = this.service.badgeCorrelationId;
+  protected readonly copiedBadgeId = signal<string | null>(null);
 
   /** Claude's assessments by correlation id, and which ids are waiting for one. */
   protected readonly ai = signal<Record<string, AiTriageResult>>({});
@@ -91,6 +93,15 @@ export class AdminExceptions implements OnInit, OnDestroy {
       this.copied.set(result.correlationId);
     } catch {
       this.copied.set(null);
+    }
+  }
+
+  async copyBadgeCorrelationId(id: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(id);
+      this.copiedBadgeId.set(id);
+    } catch {
+      this.copiedBadgeId.set(null);
     }
   }
 

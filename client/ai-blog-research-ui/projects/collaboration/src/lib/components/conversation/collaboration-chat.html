@@ -56,6 +56,45 @@
         } @else {
           <p class="notice">Local notes only. AI is off. Collect ideas here and write your own summary below.</p>
         }
+        @if (evidenceSource(); as source) {
+          <details>
+            <summary>Look up request evidence</summary>
+            @if (evidenceSources().length > 1) {
+              <label>Evidence source
+                <select [ngModel]="source.key" (ngModelChange)="selectEvidenceSource($event)" [disabled]="evidenceBusy()">
+                  @for (option of evidenceSources(); track option.key) {
+                    <option [value]="option.key">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+            } @else {
+              <p>{{ source.label }}</p>
+            }
+            <label>{{ source.referenceLabel }}
+              <input type="text" [ngModel]="evidenceReference" (ngModelChange)="editEvidenceReference($event)"
+                maxlength="64" [disabled]="evidenceBusy()" autocomplete="off" spellcheck="false" />
+            </label>
+            @if (source.referenceHint) { <p>{{ source.referenceHint }}</p> }
+            <button type="button" mat-stroked-button (click)="lookupEvidence()" [disabled]="evidenceBusy() || !evidenceReference.trim()"
+              [matTooltip]="'chatPreviewEvidence' | label" [attr.aria-label]="'chatPreviewEvidence' | label">
+              <mat-icon>preview</mat-icon> {{ 'chatPreviewEvidence' | label }}
+            </button>
+            @if (evidenceBusy()) { <p role="status">Looking up evidence…</p> }
+            @if (evidencePreview(); as evidence) {
+              @if (evidence.text) {
+                <article aria-label="Evidence preview">{{ evidence.text }}</article>
+                @if (config.enabled) {
+                  <button type="button" mat-stroked-button (click)="addEvidenceToMessage()" [disabled]="!!busy()"
+                    [matTooltip]="'chatAddEvidence' | label" [attr.aria-label]="'chatAddEvidence' | label">
+                    <mat-icon>note_add</mat-icon> {{ 'chatAddEvidence' | label }}
+                  </button>
+                }
+              } @else {
+                <p role="status">{{ evidence.message }}</p>
+              }
+            }
+          </details>
+        }
         <div role="log" aria-label="Discussion">
           @for (turn of turns(); track $index) {
             <article [class.mine]="turn.role === 'user'"><strong>{{ turn.role === 'user' ? 'You' : config.provider }}</strong>{{ turn.text }}</article>
