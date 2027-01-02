@@ -12,7 +12,9 @@ import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '@adventures/core';
 import { LabelPipe } from '@adventures/entity-ui';
 import { ConversationEntry, ConversationService } from '../../services/conversation.service';
 
-interface Settings { enabled: boolean; provider: string; model: string }
+interface EvidenceSource { key: string; label: string; referenceLabel: string; referenceHint?: string }
+interface EvidencePreview { text: string | null; message: string | null }
+interface Settings { enabled: boolean; provider: string; model: string; evidenceSources?: EvidenceSource[] }
 interface Turn { role: 'user' | 'assistant'; text: string }
 
 @Component({
@@ -38,6 +40,17 @@ export class CollaborationChat {
   readonly busy = signal<'answer' | 'summary' | 'post' | null>(null);
   readonly feedback = signal('');
   private request?: Subscription;
+  private evidenceRequest?: Subscription;
+  private readonly evidenceSelection = signal('');
+  private readonly reviewedEvidence = signal<{ endpoint: string; result: EvidencePreview } | null>(null);
+  readonly evidenceBusy = signal(false);
+  readonly evidenceSources = computed(() => this.settings()?.evidenceSources ?? []);
+  readonly evidenceSource = computed(() => this.evidenceSources().find(source => source.key === this.evidenceSelection()) ?? this.evidenceSources()[0]);
+  readonly evidencePreview = computed(() => {
+    const reviewed = this.reviewedEvidence();
+    return reviewed?.endpoint === this.endpoint() ? reviewed.result : null;
+  });
+  evidenceReference = '';
   message = '';
   summary = '';
   readonly saved = input<EntityDataModel>();
@@ -74,7 +87,55 @@ export class CollaborationChat {
     this.custom = null;
     this.excluded.set(new Set());
     this.includeContext = false;
+    this.evidenceRequest?.unsubscribe();
+    this.evidenceBusy.set(false);
+    this.evidenceReference = '';
+    this.reviewedEvidence.set(null);
     this.feedback.set('');
+  }
+
+  selectEvidenceSource(key: string): void {
+    this.evidenceSelection.set(key);
+    this.editEvidenceReference('');
+  }
+
+  editEvidenceReference(reference: string): void {
+    this.evidenceReference = reference;
+    this.reviewedEvidence.set(null);
+  }
+
+  lookupEvidence(): void {
+    const source = this.evidenceSource();
+    const reference = this.evidenceReference.trim();
+    if (!source || !reference || reference.length > 64 || this.evidenceBusy()) return;
+    const endpoint = this.endpoint();
+    this.reviewedEvidence.set(null);
+    this.evidenceBusy.set(true);
+    this.evidenceRequest = this.http.get<EvidencePreview>(`${endpoint}/evidence/${encodeURIComponent(source.key)}`, {
+      params: { reference },
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: result => {
+        this.reviewedEvidence.set({ endpoint, result });
+        this.evidenceBusy.set(false);
+      },
+      error: () => {
+        this.reviewedEvidence.set({ endpoint, result: { text: null, message: 'Evidence lookup unavailable.' } });
+        this.evidenceBusy.set(false);
+      },
+    });
+  }
+
+  addEvidenceToMessage(): void {
+    const text = this.evidencePreview()?.text;
+    if (!this.settings()?.enabled || this.busy() || !text) return;
+    const draft = [this.message.trimEnd(), text].filter(Boolean).join('\n\n');
+    if (draft.length > 8000) {
+      this.feedback.set('Shorten your message before adding the evidence.');
+      return;
+    }
+    this.message = draft;
+    this.reviewedEvidence.set(null);
+    this.feedback.set('Evidence added to your draft. Review the message before sending.');
   }
 
   stop(): void {

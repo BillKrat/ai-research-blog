@@ -24,6 +24,19 @@ describe('AdminExceptionsService', () => {
     expect(service.totalCount()).toBe(3);
   });
 
+  it('keeps the latest badge request ID and clears it when polling stops', () => {
+    service.refresh();
+    controller.expectOne((r) => r.url.endsWith('/count')).flush({ count: 2, total: 3 }, {
+      headers: { 'X-Correlation-Id': 'badge-1' },
+    });
+    expect(service.badgeCorrelationId()).toBe('badge-1');
+    service.refresh();
+    const pending = controller.expectOne((r) => r.url.endsWith('/count'));
+    service.stop();
+    expect(pending.cancelled).toBe(true);
+    expect(service.badgeCorrelationId()).toBeNull();
+  });
+
   it('is not an administrator after a refusal', () => {
     service.refresh();
     controller

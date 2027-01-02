@@ -30,7 +30,7 @@ describe('AdminExceptions kinds of failure', () => {
     }).compileComponents();
   });
 
-  function open() {
+  function open(badgeId?: string) {
     const fixture = TestBed.createComponent(AdminExceptions);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -40,12 +40,28 @@ describe('AdminExceptions kinds of failure', () => {
     ]));
     http.expectOne((r) => r.url.endsWith('/api/admin/exceptions/signatures')).flush(kinds);
     for (const pending of http.match((r) => r.url.endsWith('/api/admin/exceptions/count'))) {
-      pending.flush({ count: 2, total: 2 });
+      pending.flush({ count: 2, total: 2 }, badgeId ? { headers: { 'X-Correlation-Id': badgeId } } : {});
     }
 
     fixture.detectChanges();
     return { fixture, http, root: fixture.nativeElement as HTMLElement };
   }
+
+  it('shows the badge correlation ID and copies it for the Chat preview', async () => {
+    const { root } = open('badge-count-1');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      expect(root.textContent).toContain('badge-count-1');
+      root.querySelector<HTMLButtonElement>('button[aria-label="Copy badge count correlation ID"]')!.click();
+      expect(writeText).toHaveBeenCalledWith('badge-count-1');
+      await Promise.resolve();
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
 
   it('shows each kind with a button that carries how many times it was seen', () => {
     const { root } = open();

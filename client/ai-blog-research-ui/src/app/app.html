@@ -73,10 +73,21 @@
               <mat-icon>admin_panel_settings</mat-icon>
               <span>Admin</span>
             </a>
+            @if (!researchEndsAt()) {
+              <button mat-menu-item type="button" (click)="openResearchSession(researchDialog)"
+                [matTooltip]="'researchSession' | label" [attr.aria-label]="'researchSession' | label">
+                <mat-icon>timer</mat-icon>
+                <span>{{ 'researchSession' | label }}</span>
+              </button>
+            }
           }
-          <button mat-menu-item (click)="logout()" [matTooltip]="'logOut' | label" [attr.aria-label]="'logOut' | label">
+          @if (researchEndsAt(); as ends) {
+            <p>{{ 'researchEndsAt' | label }} {{ ends | date:'short' }}</p>
+          }
+          <button mat-menu-item (click)="logout()" [matTooltip]="(researchEndsAt() ? 'researchEndSession' : 'logOut') | label"
+            [attr.aria-label]="(researchEndsAt() ? 'researchEndSession' : 'logOut') | label">
             <mat-icon>logout</mat-icon>
-            <span>{{ 'logOut' | label }}</span>
+            <span>{{ (researchEndsAt() ? 'researchEndSession' : 'logOut') | label }}</span>
           </button>
         </mat-menu>
       } @else {
@@ -86,6 +97,23 @@
       }
     </div>
   </header>
+
+  <dialog #researchDialog aria-labelledby="research-session-heading" (cancel)="researchBusy() ? $event.preventDefault() : null"
+    (close)="researchPassword = ''">
+    <h2 id="research-session-heading">{{ 'researchSession' | label }}</h2>
+    <p>{{ 'researchSessionHelp' | label }}</p>
+    <form (ngSubmit)="startResearchSession(researchDialog)">
+      <label>{{ 'researchPassword' | label }}
+        <input type="password" name="researchPassword" autocomplete="current-password" [(ngModel)]="researchPassword"
+          required [disabled]="researchBusy()" />
+      </label>
+      @if (researchFailed()) { <p role="alert">{{ 'researchSessionFailed' | label }}</p> }
+      <button mat-icon-button type="button" (click)="researchDialog.close()" [disabled]="researchBusy()"
+        [matTooltip]="'dismiss' | label" [attr.aria-label]="'dismiss' | label"><mat-icon>close</mat-icon></button>
+      <button mat-icon-button type="submit" [disabled]="researchBusy() || !researchPassword"
+        [matTooltip]="'researchStart' | label" [attr.aria-label]="'researchStart' | label"><mat-icon>check</mat-icon></button>
+    </form>
+  </dialog>
 
   <adv-site-nav />
 

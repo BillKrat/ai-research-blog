@@ -23,14 +23,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     catchError((error) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && !req.url.includes('/api/auth/token')) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && token === authService.accessToken() && !req.url.includes('/api/auth/token')) {
         const returnUrl = router.url;
         authService.logout();
         if (!returnUrl.startsWith('/login')) {
           void router.navigate(['/login'], { queryParams: { expired: 1, returnUrl } });
         }
       }
-      if (error instanceof HttpErrorResponse && error.status === 403 && error.error?.code === 'password_change_required') {
+      if (error instanceof HttpErrorResponse && error.status === 403 && token === authService.accessToken() && error.error?.code === 'password_change_required') {
         // The password must be changed before anything else: hold the person to the profile page and bring them back to this page afterwards.
         const returnUrl = router.url;
         authService.requirePasswordChange();

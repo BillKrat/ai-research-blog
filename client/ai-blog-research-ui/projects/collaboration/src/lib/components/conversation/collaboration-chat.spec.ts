@@ -5,7 +5,8 @@ import { CollaborationChat } from './collaboration-chat';
 
 describe('Collaboration Chat', () => {
   const url = '/api/collaboration/i1/chat';
-  function open(enabled = true) {
+  const evidenceSource = { key: 'badge-count', label: 'Exception badge count', referenceLabel: 'Correlation ID' };
+  function open(enabled = true, evidenceSources: typeof evidenceSource[] = []) {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const fixture = TestBed.createComponent(CollaborationChat);
     fixture.componentRef.setInput('itemId', 'i1');
@@ -17,10 +18,52 @@ describe('Collaboration Chat', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectNone(url);
     chat.open();
-    http.expectOne({ method: 'GET', url }).flush({ enabled, provider: 'OpenAI', model: 'example' });
+    http.expectOne({ method: 'GET', url }).flush({ enabled, provider: 'OpenAI', model: 'example', evidenceSources });
     fixture.detectChanges();
     return { fixture, chat, http };
   }
+
+  it('previews one read-only lookup, and sends only after the user adds the preview and sends the draft', () => {
+    const { fixture, chat, http } = open(true, [evidenceSource]);
+    const root = fixture.nativeElement as HTMLElement;
+    const reference = root.querySelector<HTMLInputElement>('input[maxlength="64"]')!;
+    reference.value = 'badge-request-1';
+    reference.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const button = (label: string) => Array.from(root.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === label)!;
+    button('Preview evidence').click();
+    const lookup = http.expectOne(r => r.url === `${url}/evidence/badge-count` && r.params.get('reference') === 'badge-request-1');
+    expect(lookup.request.method).toBe('GET');
+    lookup.flush({ text: 'GET /api/admin/exceptions/count · 27 ms', message: null });
+    fixture.detectChanges();
+    expect(root.querySelector('[aria-label="Evidence preview"]')?.textContent).toContain('27 ms');
+    expect(chat.message).toBe('');
+    http.expectNone({ method: 'POST', url });
+    chat.message = 'Where is the time going?';
+    button('Add evidence to message').click();
+    expect(chat.message).toBe('Where is the time going?\n\nGET /api/admin/exceptions/count · 27 ms');
+    http.expectNone({ method: 'POST', url });
+    chat.selectContext(false);
+    chat.send();
+    const sent = http.expectOne({ method: 'POST', url });
+    expect(sent.request.body.context).toBe('');
+    expect(sent.request.body.turns[0].text).toContain('27 ms');
+    sent.flush('{"text":"Review command timings."}\n{"done":true}\n');
+    http.verify();
+  });
+
+  it('allows a preview with AI off and invalidates it when the reference changes', () => {
+    const { chat, http } = open(false, [evidenceSource]);
+    chat.editEvidenceReference('badge-1');
+    chat.lookupEvidence();
+    http.expectOne(r => r.url.endsWith('/evidence/badge-count')).flush({ text: 'Read-only evidence', message: null });
+    expect(chat.evidencePreview()?.text).toBe('Read-only evidence');
+    chat.addEvidenceToMessage();
+    expect(chat.message).toBe('');
+    chat.editEvidenceReference('badge-2');
+    expect(chat.evidencePreview()).toBeNull();
+    http.verify();
+  });
 
   it('keeps notes in memory when disabled and saves only the reviewed Comment', () => {
     const { chat, http, fixture } = open(false);

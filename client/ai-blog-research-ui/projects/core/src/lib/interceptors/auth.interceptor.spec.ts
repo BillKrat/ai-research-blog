@@ -32,6 +32,43 @@ describe('authInterceptor', () => {
     expect(controller.expectOne('/api/posts').request.headers.get('Authorization')).toBe('Bearer tok');
   });
 
+  it('renews only an opted-in session, keeps its proof in memory, and revokes it on sign-out', () => {
+    vi.useFakeTimers();
+    try {
+      const endpoint = '/api/auth/research-session';
+      const expiresAtUtc = new Date(Date.now() + 60_000).toISOString();
+      const endsAtUtc = new Date(Date.now() + 6 * 3_600_000).toISOString();
+      auth.startResearchSession('typed password').subscribe();
+      const start = controller.expectOne({ method: 'POST', url: endpoint });
+      expect(start.request.body).toEqual({ password: 'typed password' });
+      start.flush({ accessToken: 'research-token', expiresAtUtc, endsAtUtc, proof: 'tab-proof' });
+      expect(JSON.stringify(sessionStorage)).not.toContain('tab-proof');
+      expect(JSON.stringify(sessionStorage)).not.toContain('typed password');
+
+      http.get('/api/posts').subscribe({ error: () => undefined });
+      const oldRequest = controller.expectOne('/api/posts');
+      vi.advanceTimersByTime(48_000);
+      const renew = controller.expectOne({ method: 'POST', url: endpoint + '/renew' });
+      expect(renew.request.headers.get('Authorization')).toBe('Bearer research-token');
+      expect(renew.request.body).toEqual({ proof: 'tab-proof' });
+      renew.flush({ accessToken: 'renewed', expiresAtUtc: new Date(Date.now() + 60_000).toISOString(), endsAtUtc });
+      oldRequest.flush({}, { status: 401, statusText: 'Unauthorized' });
+      expect(auth.accessToken()).toBe('renewed');
+      expect(auth.researchEndsAt()).toBe(endsAtUtc);
+
+      auth.logout();
+      const end = controller.expectOne({ method: 'DELETE', url: endpoint });
+      expect(end.request.headers.get('Authorization')).toBe('Bearer renewed');
+      end.flush(null);
+      expect(auth.accessToken()).toBeNull();
+      expect(auth.researchEndsAt()).toBeNull();
+      vi.advanceTimersByTime(120_000);
+      controller.expectNone(endpoint + '/renew');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves a request that carries its own Authorization alone (the setup token)', () => {
     http.get('/api/setup/sites', { headers: { Authorization: 'Bearer setup' } }).subscribe();
     expect(controller.expectOne('/api/setup/sites').request.headers.get('Authorization')).toBe('Bearer setup');

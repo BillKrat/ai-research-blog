@@ -20,6 +20,17 @@
     </button>
   </adv-page-header>
 
+  @if (badgeCorrelationId(); as id) {
+    <p class="admin-exceptions__hint">
+      {{ 'badgeCountCorrelationId' | label }} <code>{{ id }}</code>
+      <button mat-icon-button type="button" (click)="copyBadgeCorrelationId(id)"
+        [matTooltip]="(copiedBadgeId() === id ? 'copied' : 'copyBadgeCountId') | label"
+        [attr.aria-label]="(copiedBadgeId() === id ? 'copied' : 'copyBadgeCountId') | label">
+        <mat-icon>{{ copiedBadgeId() === id ? 'check' : 'content_copy' }}</mat-icon>
+      </button>
+    </p>
+  }
+
   @for (message of errors(); track message) {
     <p class="admin-exceptions__error" role="alert">{{ message }}</p>
   }

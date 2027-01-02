@@ -1,9 +1,10 @@
 // Assessed 2026-10-24 17:37 CT (Claude): automated scan for secrets, injection and unsafe patterns - no finding in this file. See docs/artifacts/Claude-2026-10-24-security-practices-patterns-review.md (ai-research-blog).
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, Subscription, tap } from 'rxjs';
 import { API_BASE_URL } from '../api-base-url';
 import { EntityGridModel } from '../models/entity-form.model';
+import { correlationHeader } from '../interceptors/correlation.interceptor';
 import { REQUEST_TIMEOUT_MS } from '../interceptors/timeout.interceptor';
 
 export interface TriageFinding {
@@ -63,6 +64,7 @@ export class AdminExceptionsService implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${this.apiUrl}/api/admin/exceptions`;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private countRequest?: Subscription;
   private notAdministrator = false;
 
   private readonly _activeCount = signal(0);
@@ -71,6 +73,8 @@ export class AdminExceptionsService implements OnDestroy {
   private readonly _totalCount = signal(0);
   /** All exceptions ever recorded, purged ones included: while this is above zero there is history worth opening. */
   readonly totalCount = this._totalCount.asReadonly();
+  private readonly _badgeCorrelationId = signal<string | null>(null);
+  readonly badgeCorrelationId = this._badgeCorrelationId.asReadonly();
 
   private readonly _isAdministrator = signal(false);
   /** True once the server has answered the count for this user (only administrators get an answer). */
@@ -133,6 +137,7 @@ export class AdminExceptionsService implements OnDestroy {
 
   /** Stops checking and clears the count (on sign-out). */
   stop(): void {
+    this.countRequest?.unsubscribe();
     if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;
@@ -140,6 +145,7 @@ export class AdminExceptionsService implements OnDestroy {
     this._activeCount.set(0);
     this._totalCount.set(0);
     this._isAdministrator.set(false);
+    this._badgeCorrelationId.set(null);
   }
 
   /** Asks the server for the current count; an error or a refusal means "show nothing". */
@@ -148,14 +154,18 @@ export class AdminExceptionsService implements OnDestroy {
       return;
     }
 
-    this.http.get<{ count: number; total?: number }>(`${this.baseUrl}/count`).subscribe({
-      next: (result) => {
+    this.countRequest?.unsubscribe();
+    this.countRequest = this.http.get<{ count: number; total?: number }>(`${this.baseUrl}/count`, { observe: 'response' }).subscribe({
+      next: ({ body: result, headers }) => {
+        if (!result) return;
         this._activeCount.set(result.count);
         this._totalCount.set(result.total ?? result.count);
         this._isAdministrator.set(true);
+        this._badgeCorrelationId.set(headers.get(correlationHeader));
       },
       error: (error) => {
         this._activeCount.set(0);
+        this._badgeCorrelationId.set(null);
         if (error?.status === 401 || error?.status === 403) {
           this.notAdministrator = true;
           this._isAdministrator.set(false);
