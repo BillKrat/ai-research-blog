@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Boots the real AiBlogResearch.WebApi host. Kept apart from AiBlogResearch.WebApi.Tests on purpose: that project holds test doubles
        (FakeUserPresenter, ...) which the reflection-based lifetime scan would also register, so a host booted inside it is not the real one. -->
@@ -8,6 +8,7 @@
 	<ImplicitUsings>enable</ImplicitUsings>
 	<IsPackable>false</IsPackable>
 	<IsTestProject>true</IsTestProject>
+	  <UserSecretsId>35f5242d-e0ef-427b-8901-a1a38c165ac4</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
